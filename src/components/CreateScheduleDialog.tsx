@@ -141,9 +141,10 @@ export default function CreateScheduleDialog({ children }: { children?: React.Re
       <DialogContent
         className="sm:max-w-md border-0"
         style={{
-          background: 'linear-gradient(160deg, #1a1a2e 0%, #16213e 100%)',
+          background: '#FFFFFF',
           border: '1px solid #E2E8F0',
           color: 'var(--ft-text)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)',
         }}
       >
         <DialogHeader>
@@ -182,14 +183,14 @@ export default function CreateScheduleDialog({ children }: { children?: React.Re
                   className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all"
                   style={{
                     background: type === t.value
-                      ? 'rgba(79,110,247,0.12)'
-                      : 'rgba(255,255,255,0.05)',
+                      ? '#DBE0FE'
+                      : '#F8FAFC',
                     color: type === t.value
-                      ? 'var(--ft-primary-light)'
+                      ? '#4F6EF7'
                       : 'var(--ft-text-sec)',
                     border: type === t.value
-                      ? '1px solid rgba(79,110,247,0.4)'
-                      : '1px solid transparent',
+                      ? '1px solid #4F6EF7'
+                      : '1px solid #E2E8F0',
                   }}
                 >
                   <span className="mr-1">{t.emoji}</span>

@@ -8,6 +8,15 @@ const QUICK_PROMPTS = [
   '明天上午10点约老李喝咖啡',
 ]
 
+const TYPE_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  deepWork: { label: '深度工作', color: '#4F6EF7', bg: '#DBE0FE' },
+  meeting: { label: '会议', color: '#F43F5E', bg: '#FDD8DD' },
+  recovery: { label: '休息恢复', color: '#10B981', bg: '#D1F7E9' },
+  social: { label: '社交', color: '#8B5CF6', bg: '#EDE9FE' },
+  exercise: { label: '运动', color: '#F59E0B', bg: '#FEF3C7' },
+  other: { label: '其他', color: '#64748B', bg: '#F1F5F9' },
+}
+
 interface CreatedSchedule {
   title: string
   type: string
@@ -50,7 +59,6 @@ export default function AIView() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [historyMessages])
 
-  // Parse history messages
   const allMessages: Message[] = useMemo(() => {
     return (historyMessages ?? []).map((m) => {
       if (m.role === 'assistant') {
@@ -72,88 +80,77 @@ export default function AIView() {
     chatMutation.mutate({ message: text })
   }
 
-  const handleQuickPrompt = (prompt: string) => {
-    chatMutation.mutate({ message: prompt })
-  }
-
-  // Get type label
-  const getTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      deepWork: '深度工作',
-      meeting: '会议',
-      recovery: '休息恢复',
-      social: '社交',
-      exercise: '运动',
-      other: '其他',
-    }
-    return labels[type] || type
-  }
-
   return (
     <div className="flex flex-col h-[calc(100vh-120px)]" style={{ animation: 'fadeInUp 0.4s ease' }}>
       {/* Header */}
-      <div className="mb-4">
-        <div className="flex items-center gap-2 mb-1">
-          <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>AI 助手</h1>
-          <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(16,185,129,0.08)', color: 'var(--ft-accent2)' }}>● 在线</span>
+      <div className="mb-5">
+        <div className="flex items-center gap-2.5 mb-1">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm text-white" style={{ background: 'linear-gradient(135deg, #4F6EF7, #3B50D7)' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <div>
+            <h1 className="text-lg font-bold leading-tight" style={{ fontFamily: 'var(--font-display)' }}>AI 助手</h1>
+          </div>
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: '#D1F7E9', color: '#059669' }}>
+            在线
+          </span>
         </div>
-        <p className="text-xs" style={{ color: 'var(--ft-text-sec)' }}>用自然语言创建日程，AI 自动解析并直接添加</p>
+        <p className="text-xs ml-10" style={{ color: 'var(--ft-text-ter)' }}>用自然语言创建日程，AI 自动解析并直接添加</p>
       </div>
 
       {/* Quick Prompts */}
-      <div className="flex gap-2 flex-wrap mb-4">
+      <div className="flex gap-2 flex-wrap mb-5">
         {QUICK_PROMPTS.map((prompt) => (
-          <button key={prompt} onClick={() => handleQuickPrompt(prompt)} className="px-3 py-1.5 rounded-xl text-xs transition-all hover:brightness-125" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', color: 'var(--ft-text-sec)' }}>
+          <button
+            key={prompt}
+            onClick={() => chatMutation.mutate({ message: prompt })}
+            className="px-3 py-2 rounded-lg text-xs font-medium transition-all hover:shadow-sm"
+            style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', color: 'var(--ft-text-sec)' }}
+          >
             {prompt}
           </button>
         ))}
       </div>
 
       {/* Chat messages */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">
+      <div className="flex-1 overflow-y-auto space-y-4 mb-4 pr-1">
         {allMessages.length === 0 && (
-          <div className="text-center py-12">
-            <div className="text-3xl mb-3">🧠</div>
-            <div className="text-sm mb-1">FlowTime AI</div>
+          <div className="text-center py-16">
+            <div className="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ background: '#DBE0FE' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4F6EF7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div className="text-sm font-semibold mb-1">FlowTime AI</div>
             <div className="text-xs max-w-xs mx-auto" style={{ color: 'var(--ft-text-ter)' }}>
               告诉我你想安排什么<br />
-              例如「今天下午4点写代码到6点」或「明天上午10点开会」
+              例如「今天下午4点写代码到6点」
             </div>
           </div>
         )}
 
         {allMessages.map((msg) => (
-          <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+          <div key={msg.id} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+            {/* AI avatar */}
             {msg.role === 'assistant' && (
-              <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs text-white self-start" style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-accent2))' }}>AI</div>
+              <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center self-start" style={{ background: '#DBE0FE' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4F6EF7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              </div>
             )}
-            <div className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${msg.role === 'assistant' ? 'rounded-tl-sm' : 'rounded-tr-sm'}`} style={{
-              background: msg.role === 'assistant' ? 'rgba(79,110,247,0.1)' : '#F8FAFC',
-              border: msg.role === 'assistant' ? '1px solid rgba(79,110,247,0.15)' : '1px solid rgba(255,255,255,0.08)',
-            }}>
-              {/* AI created a schedule — show confirmation card */}
+
+            {/* Bubble */}
+            <div className={`max-w-[78%] text-sm leading-relaxed ${msg.role === 'user' ? 'px-4 py-2.5 rounded-2xl rounded-tr-sm' : ''}`}
+              style={msg.role === 'user'
+                ? { background: '#4F6EF7', color: '#FFFFFF' }
+                : undefined
+              }>
+
+              {/* Schedule created card */}
               {msg.role === 'assistant' && msg.parsedContent?.action === 'created' && msg.parsedContent.schedule ? (
                 <div>
-                  <div>{msg.parsedContent.text}</div>
-                  <div className="mt-3 p-3 rounded-xl space-y-2" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(54,214,181,0.2)' }}>
-                    <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--ft-accent2)' }}>
-                      <span>✅</span>
-                      <span>已添加到日程</span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span style={{ color: 'var(--ft-text-sec)' }}>标题</span>
-                      <span style={{ color: 'var(--ft-primary-light)' }}>{msg.parsedContent.schedule.title}</span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span style={{ color: 'var(--ft-text-sec)' }}>时间</span>
-                      <span style={{ color: 'var(--ft-primary-light)' }}>{msg.parsedContent.schedule.time}</span>
-                    </div>
-                    <div className="flex justify-between text-xs">
-                      <span style={{ color: 'var(--ft-text-sec)' }}>类型</span>
-                      <span>{getTypeLabel(msg.parsedContent.schedule.type)}</span>
-                    </div>
-                  </div>
+                  <div className="mb-1">{msg.parsedContent.text}</div>
+                  <ScheduleCard schedule={msg.parsedContent.schedule} />
                 </div>
+              ) : msg.role === 'assistant' ? (
+                <div style={{ color: 'var(--ft-text)' }}>{msg.parsedContent?.text || msg.content}</div>
               ) : (
                 <div>{msg.parsedContent?.text || msg.content}</div>
               )}
@@ -161,14 +158,17 @@ export default function AIView() {
           </div>
         ))}
 
+        {/* Loading indicator */}
         {chatMutation.isPending && (
-          <div className="flex gap-2.5">
-            <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs text-white" style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-accent2))' }}>AI</div>
-            <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-sm" style={{ background: 'rgba(79,110,247,0.1)', border: '1px solid rgba(79,110,247,0.15)' }}>
-              <span className="inline-flex gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style={{ animationDelay: '300ms' }} />
+          <div className="flex gap-3">
+            <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center" style={{ background: '#DBE0FE' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4F6EF7" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div className="px-4 py-2.5 rounded-2xl rounded-tl-sm" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <span className="inline-flex gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 rounded-full bg-gray-300 animate-bounce" style={{ animationDelay: '300ms' }} />
               </span>
             </div>
           </div>
@@ -178,9 +178,54 @@ export default function AIView() {
       </div>
 
       {/* Input */}
-      <div className="flex gap-2">
-        <input type="text" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} placeholder="输入自然语言创建日程..." className="ft-input flex-1" />
-        <button onClick={handleSend} disabled={!input.trim() || chatMutation.isPending} className="px-5 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-40 transition-all" style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))' }}>↑</button>
+      <div className="flex gap-2 p-1.5 rounded-xl" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+          placeholder="输入自然语言创建日程..."
+          className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
+          style={{ color: 'var(--ft-text)' }}
+        />
+        <button
+          onClick={handleSend}
+          disabled={!input.trim() || chatMutation.isPending}
+          className="px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-30 transition-all"
+          style={{ background: input.trim() ? 'linear-gradient(135deg, #4F6EF7, #3B50D7)' : '#CBD5E1' }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ScheduleCard({ schedule }: { schedule: CreatedSchedule }) {
+  const cfg = TYPE_CONFIG[schedule.type] || TYPE_CONFIG.other
+  return (
+    <div className="mt-3 rounded-xl overflow-hidden" style={{ border: `1px solid ${cfg.bg}`, background: cfg.bg }}>
+      {/* Header */}
+      <div className="px-3 py-2 flex items-center gap-2" style={{ background: cfg.color }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span className="text-xs font-semibold text-white">已添加到日程</span>
+      </div>
+      {/* Body */}
+      <div className="px-3 py-2.5 space-y-1.5">
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>标题</span>
+          <span className="font-medium" style={{ color: cfg.color }}>{schedule.title}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>时间</span>
+          <span className="font-medium" style={{ color: 'var(--ft-text)' }}>{schedule.time}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>类型</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-medium" style={{ background: cfg.bg, color: cfg.color }}>
+            {cfg.label}
+          </span>
+        </div>
       </div>
     </div>
   )

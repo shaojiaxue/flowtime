@@ -144,17 +144,34 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
     </div>
   )
 
-  // Schedule markers for overlay (positions in %)
-  const markers = schedules.map((s) => {
-    const startH = new Date(s.startTime).getHours()
-    const startM = new Date(s.startTime).getMinutes()
-    const x = ((startH + startM / 60) / 24) * 100
-    return {
-      id: s.id,
-      x,
-      label: `${typeShort[s.type]} ${s.title.length > 5 ? s.title.slice(0, 5) + '..' : s.title}`,
-    }
-  })
+  // Schedule markers with anti-collision layout
+  const MIN_GAP = 14 // minimum % gap to avoid overlap
+  const markers = (() => {
+    const raw = schedules.map((s) => {
+      const startH = new Date(s.startTime).getHours()
+      const startM = new Date(s.startTime).getMinutes()
+      const x = ((startH + startM / 60) / 24) * 100
+      return {
+        id: s.id,
+        x,
+        label: `${typeShort[s.type]} ${s.title.length > 5 ? s.title.slice(0, 5) + '..' : s.title}`,
+      }
+    }).sort((a, b) => a.x - b.x)
+
+    // Stagger vertically when labels are too close
+    let lastX = -Infinity
+    let stagger = false
+    return raw.map((m) => {
+      const gap = m.x - lastX
+      if (gap < MIN_GAP) {
+        stagger = !stagger
+      } else {
+        stagger = false
+      }
+      lastX = m.x
+      return { ...m, stagger }
+    })
+  })()
 
   return (
     <div className="relative w-full h-full" style={{ background: '#FAFBFC' }}>
@@ -205,11 +222,13 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
         ))}
       </svg>
 
-      {/* HTML overlay: readable schedule labels */}
+      {/* HTML overlay: readable schedule labels with anti-collision */}
       <div className="absolute inset-0 pointer-events-none">
-        {markers.map((m) => (
-          <div key={m.id} className="absolute flex flex-col items-center" style={{ left: `${m.x}%`, bottom: '12%', transform: 'translateX(-50%)' }}>
-            <span className="text-[10px] font-semibold whitespace-nowrap px-2 py-1 rounded-md" style={{ color: '#1E293B', background: 'rgba(255,255,255,0.9)', border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>
+        {markers.map((m: any) => (
+          <div key={m.id} className="absolute flex flex-col items-center" style={{ left: `${m.x}%`, bottom: m.stagger ? '28%' : '12%', transform: 'translateX(-50%)' }}>
+            {/* Dot */}
+            <div className="w-2 h-2 rounded-full mb-1" style={{ background: '#4F6EF7' }} />
+            <span className="text-[9px] font-medium whitespace-nowrap px-2 py-1 rounded-md" style={{ color: '#1E293B', background: 'rgba(255,255,255,0.95)', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
               {m.label}
             </span>
           </div>

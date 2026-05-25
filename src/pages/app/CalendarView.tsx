@@ -239,7 +239,7 @@ function ScheduleItem({ schedule, onEdit }: { schedule: { id: number; title: str
       <div className="flex-1 pb-3">
         <div className="p-3 rounded-xl transition-all duration-200 hover:translate-x-0.5 relative overflow-hidden"
           style={{ background: isCompleted ? '#F8FAFC' : `${color}15`, borderLeft: `3px solid ${isCompleted ? 'var(--ft-text-ter)' : color}` }}>
-          {isCompleted && <div className="absolute inset-0 opacity-30" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.02))' }} />}
+          {isCompleted && <div className="absolute inset-0 opacity-20" style={{ background: 'linear-gradient(90deg, transparent, #E2E8F0)' }} />}
           <div className="flex items-center justify-between mb-1">
             <span className="text-sm font-semibold" style={isCompleted ? { color: 'var(--ft-text-ter)', textDecoration: 'line-through' } : undefined}>{typeIcons[schedule.type]} {schedule.title}</span>
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

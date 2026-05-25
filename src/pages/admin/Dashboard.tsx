@@ -145,11 +145,11 @@ export default function AdminDashboard() {
               {chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={260}>
                   <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
                     <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
                     <Tooltip
-                      contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
+                      contentStyle={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
                       itemStyle={{ fontSize: 12 }}
                     />
                     <Line type="monotone" dataKey="PV" stroke="#4F6EF7" strokeWidth={2} dot={{ r: 3, fill: '#4F6EF7' }} />
@@ -174,7 +174,7 @@ export default function AdminDashboard() {
                           <Cell key={i} fill={COLORS[i % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="flex flex-wrap gap-3 md:flex-col md:min-w-[160px]">
@@ -200,10 +200,10 @@ export default function AdminDashboard() {
                 {featureData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={200}>
                     <BarChart data={featureData} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
                       <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: '#9CA3AF' }} width={100} axisLine={{ stroke: '#F8FAFC' }} />
-                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
                       <Bar dataKey="value" fill="#4F6EF7" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -255,7 +255,7 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {userList.map((u) => (
-                    <tr key={u.id} className="transition-colors hover:bg-white/5" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                    <tr key={u.id} className="transition-colors hover:bg-gray-50" style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td className="py-2.5 px-2" style={{ color: 'var(--ft-text-ter)' }}>#{u.id}</td>
                       <td className="py-2.5 px-2 font-medium">{u.email}</td>
                       <td className="py-2.5 px-2" style={{ color: 'var(--ft-text-sec)' }}>{u.name || '—'}</td>
