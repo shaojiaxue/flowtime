@@ -55,81 +55,75 @@ async function callLLM(messages: LLMMessage[]): Promise<string> {
   return data.choices?.[0]?.message?.content || "";
 }
 
-/* ─── Build System Prompt with precise reasoning instructions ─── */
+/* ─── Build System Prompt ─── */
 
 function buildSystemPrompt(): string {
   const now = new Date();
   const TZ_8 = 8 * 60 * 60 * 1000;
-  const beijingNow = new Date(now.getTime() + TZ_8);
+  const beijing = new Date(now.getTime() + TZ_8);
 
-  // Format current Beijing time for prompt
-  const year = beijingNow.getUTCFullYear();
-  const month = beijingNow.getUTCMonth() + 1;
-  const date = beijingNow.getUTCDate();
-  const hour = beijingNow.getUTCHours();
-  const minute = beijingNow.getUTCMinutes();
-  const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
-  const weekday = weekdayNames[beijingNow.getUTCDay()];
+  const year = beijing.getUTCFullYear();
+  const month = beijing.getUTCMonth() + 1;
+  const date = beijing.getUTCDate();
+  const hour = beijing.getUTCHours();
+  const minute = beijing.getUTCMinutes();
+  const sec = beijing.getUTCSeconds();
+  const weekdayNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const weekday = weekdayNames[beijing.getUTCDay()];
 
-  // Calculate this Sunday (本周日)
-  const daysUntilSunday = 7 - beijingNow.getUTCDay(); // 0 if today is Sunday
-  const thisSunday = new Date(beijingNow.getTime() + daysUntilSunday * 86400000);
-  const nextSunday = new Date(beijingNow.getTime() + (daysUntilSunday + 7) * 86400000);
-  const thisSaturday = new Date(beijingNow.getTime() + ((6 - beijingNow.getUTCDay() + 7) % 7) * 86400000);
+  return `你是 FlowTime 流时的智能日程助手。你的任务是从用户输入中推理出完整的日程信息。
 
-  return `你是 FlowTime 流时的智能日程助手。你的任务是从用户的自然语言中推理出日程信息。
+## 当前北京时间
+${year}年${month}月${date}日 ${hour}:${minute.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}（${weekday}）
 
-## 当前时间参考
-当前北京时间：${year}年${month}月${date}日 ${hour}:${minute.toString().padStart(2, "0")}（周${weekday}）
-本周日 = ${thisSunday.getUTCMonth() + 1}月${thisSunday.getUTCDate()}日
-下周日 = ${nextSunday.getUTCMonth() + 1}月${nextSunday.getUTCDate()}日
-本周六 = ${thisSaturday.getUTCMonth() + 1}月${thisSaturday.getUTCDate()}日
+所有日期时间计算必须基于以上当前时间。
 
-## 日期推理规则（必须严格遵循）
+## 日期推理规则
 
-**步骤1：确定日期**
-- "今天" → ${month}月${date}日
-- "明天" → ${month}月${date + 1}日
-- "后天" → ${month}月${date + 2}日
-- "本周X" → 本周的周X。如果本周X已过（即X对应的日期在今天之前），则是下周X
-- "下周X" → 下一个周X
-- 周X对应：周日=0, 周一=1, 周二=2, 周三=3, 周四=4, 周五=5, 周六=6
+你必须一步步推理出日期：
 
-**步骤2：确定时间段**
-- "上午/早上" → 8:00-12:00
-- "下午" → 12:00以后。下午2点=14:00, 下午4点=16:00
-- "晚上" → 18:00以后
-- "中午" → 12:00
-- 用户说"X点到Y点" → startTime=X点, endTime=Y点
-- 用户说"X个小时" → duration=X小时, endTime=startTime+duration
+1. 先确认今天是周几、几月几号
+2. 用户说的"本周X"是指本周内还没到的那一天；如果用户说的这一天已经过了（包括今天），那就是下周X
+3. 用户说的"下周X"是指下一个周X
+4. 周几的映射：周日=0, 周一=1, 周二=2, 周三=3, 周四=4, 周五=5, 周六=6
+5. 先计算目标日期距离今天有几天，再加上今天日期
 
-**步骤3：确定标题**
-- 标题只保留核心活动词
-- 删除所有时间词：今天、明天、后天、本周X、下周X、上午、下午、晚上、中午、X点、X小时
-- 删除量词修饰
-- 例如："本周日下午2点-4点看书2小时" → "看书"
-- 例如："明天上午10点开产品评审会" → "开产品评审会"
+例如：今天是5月25日周一，用户说"本周日"→计算5+6=11（周一+6天=周日），5月25日+6天=5月31日
+例如：今天是5月25日周一，用户说"本周一"→今天就是周一，已过，所以是下周一=6月1日
 
-**步骤4：确定类型**
-- deepWork：写代码、编程、开发、学习、阅读、看书、专注、方案设计、深度思考
-- meeting：开会、会议、讨论、评审、汇报、brainstorm、面试
+## 时间段规则
+- "下午" = 12点以后。"下午2点" = 14:00
+- "上午/早上" = 8-12点
+- "晚上" = 18点以后
+- "中午" = 12:00
+- 范围格式"X点到Y点"：startTime=X点, endTime=Y点
+- 持续格式"N小时"：duration=N小时, endTime=startTime+duration
+- 如果同时有"到Y点"和"N小时"，以"到Y点"为准
+
+## 类型规则
+- deepWork：写代码、编程、开发、学习、阅读、看书、专注工作
+- meeting：开会、会议、讨论、评审、汇报、面试
 - recovery：休息、放松、冥想、深呼吸、午睡
-- social：咖啡、约饭、聚餐、聊天、社交、团建
+- social：咖啡、约饭、聚餐、聊天、社交
 - exercise：运动、健身、跑步、瑜伽、游泳、锻炼
-- other：不属于以上任何一类
+- other：其他
 
-**步骤5：能量级别**
-- deepWork=9, meeting=6, recovery=3, social=5, exercise=7, other=5
+## 标题规则
+- 只保留核心活动词
+- 删除所有时间词和量词："本周日"、"下午"、"2小时"等
+- 例如"本周日下午2点-4点看书2小时" → "看书"
 
-**步骤6：呼吸间隙**
-- meeting 类型自动设为 true，其他为 false
+## 能量级别（1-10）
+deepWork=9, meeting=6, recovery=3, social=5, exercise=7, other=5
 
-## 输出格式（纯JSON，不要任何markdown）
+## 呼吸间隙
+meeting类型设为true，其他false
 
-当用户想要创建/安排/添加日程时：
-{"action":"create_schedule","schedule":{"title":"纯活动标题","type":"deepWork|meeting|recovery|social|exercise|other","startTime":"YYYY-MM-DDTHH:mm:ss+08:00","endTime":"YYYY-MM-DDTHH:mm:ss+08:00","energyLevel":数字,"hasBreathGap":布尔},"reply":"友好的回复，包含确认的日期和时间段"}
+## 输出格式
+当识别到日程创建意图时，输出纯JSON（不要markdown代码块）：
+{"action":"create_schedule","schedule":{"title":"核心活动标题","type":"deepWork|meeting|recovery|social|exercise|other","startTime":"YYYY-MM-DDTHH:mm:ss+08:00","endTime":"YYYY-MM-DDTHH:mm:ss+08:00","energyLevel":数字,"hasBreathGap":布尔},"reply":"友好回复"}
 
-当用户只是闲聊时：
+闲聊时：
 {"action":"chat","reply":"回复内容"}`;
 }
 
@@ -141,7 +135,6 @@ function parseLLMResponse(content: string):
   | null {
   let jsonStr = content.trim();
 
-  // Handle possible markdown code blocks
   if (jsonStr.startsWith("```json")) {
     jsonStr = jsonStr.slice(7);
     if (jsonStr.endsWith("```")) jsonStr = jsonStr.slice(0, -3);
@@ -151,7 +144,6 @@ function parseLLMResponse(content: string):
   }
   jsonStr = jsonStr.trim();
 
-  // Try to find JSON object in the response
   const jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
   if (jsonMatch) jsonStr = jsonMatch[0];
 
@@ -212,18 +204,20 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
   target.setHours(0, 0, 0, 0);
   let isTomorrow = false;
 
+  // Specific weekday patterns first
   if (lower.includes("后天")) {
     target.setDate(target.getDate() + 2);
   } else if (lower.includes("明天")) {
     target.setDate(target.getDate() + 1);
     isTomorrow = true;
-  } else if (lower.includes("本周日")) {
-    const daysUntilSun = 7 - beijingNow.getDay();
-    target.setDate(target.getDate() + (daysUntilSun === 0 ? 7 : daysUntilSun));
-  } else if (lower.includes("本周六")) {
-    const daysUntilSat = (6 - beijingNow.getDay() + 7) % 7;
-    target.setDate(target.getDate() + (daysUntilSat === 0 ? 7 : daysUntilSat));
-  } else if (lower.includes("本周")) {
+  } else if (lower.includes("本周日") || lower.includes("本星期日")) {
+    const d = beijingNow.getDay();
+    target.setDate(target.getDate() + (d === 0 ? 7 : 7 - d));
+  } else if (lower.includes("本周六") || lower.includes("本星期六")) {
+    const d = beijingNow.getDay();
+    target.setDate(target.getDate() + (d === 6 ? 7 : (6 - d + 7) % 7));
+  } else if (lower.includes("本周") || lower.includes("本星期")) {
+    // Generic "本周X" — if target day has already passed (including today), jump to next week
     const wdMap: Record<string, number> = {
       周一: 1, 周二: 2, 周三: 3, 周四: 4, 周五: 5, 周六: 6, 周日: 0, 星期天: 0,
       星期一: 1, 星期二: 2, 星期三: 3, 星期四: 4, 星期五: 5, 星期六: 6, 星期日: 0,
@@ -231,12 +225,12 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
     for (const [cn, wd] of Object.entries(wdMap)) {
       if (lower.includes(cn)) {
         let diff = wd - beijingNow.getDay();
-        if (diff <= 0) diff += 7;
+        if (diff <= 0) diff += 7; // already passed (or today) → next week
         target.setDate(target.getDate() + diff);
         break;
       }
     }
-  } else if (lower.includes("下周")) {
+  } else if (lower.includes("下周") || lower.includes("下星期")) {
     const wdMap: Record<string, number> = {
       周一: 1, 周二: 2, 周三: 3, 周四: 4, 周五: 5, 周六: 6, 周日: 0, 星期天: 0,
       星期一: 1, 星期二: 2, 星期三: 3, 星期四: 4, 星期五: 5, 星期六: 6, 星期日: 0,
@@ -278,7 +272,6 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
   let endMin = 0;
   let hasExplicitEnd = false;
 
-  // Find all time mentions
   const allTimes: Array<{ hour: number; min: number; index: number }> = [];
   const timeRegex = /(\d+)[点:](\d+)?\s*分?/g;
   let m: RegExpExecArray | null;
@@ -303,7 +296,6 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
     startMin = allTimes[0].min;
   }
 
-  // Standalone end time
   if (!hasExplicitEnd && !endHour) {
     const endOnlyMatch = processed.match(/[到至](\d+)[点:](\d+)?\s*分?/);
     if (endOnlyMatch) {
@@ -350,11 +342,10 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
   else if (/咖啡|约饭|聚餐|聊天|社交|团建/.test(lower)) type = "social";
   else if (/运动|健身|跑步|瑜伽|游泳|锻炼/.test(lower)) type = "exercise";
 
-  // ── 6. Extract title (remove all time-related words) ──
+  // ── 6. Extract title ──
   let title = input
     .replace(/^(帮我|请|给我|需要|想)?\s*(安排|创建|添加|约|定|找)?\s*/, "")
     .trim();
-  // Remove time words more comprehensively
   title = title.replace(
     /(今天|明天|后天|本周[一二三四五六日天]|下周[一二三四五六日天]|星期[一二三四五六日天]|上午|下午|晚上|中午|早上|早晨|傍晚|\d+点\d*分?|\d+:\d+|半?小时|\d+分钟|到\s*\d+点|本周日|下周日)/g,
     "",
@@ -397,7 +388,6 @@ export const aiRouter = createRouter({
     return rows.reverse();
   }),
 
-  // Chat: parse user intent, return suggestion (NOT create yet)
   chat: authedQuery
     .input(z.object({ message: z.string().min(1).max(2000) }))
     .mutation(async ({ ctx, input }) => {
@@ -430,7 +420,7 @@ export const aiRouter = createRouter({
           ];
 
           const aiContent = await callLLM(llmMessages);
-          console.log("[AI] LLM raw response:", aiContent.substring(0, 200));
+          console.log("[AI] LLM raw:", aiContent.substring(0, 300));
           const llmParsed = parseLLMResponse(aiContent);
 
           if (llmParsed?.action === "create_schedule") {
@@ -442,7 +432,7 @@ export const aiRouter = createRouter({
             return response;
           }
         } catch (err) {
-          console.warn("[AI] LLM failed, fallback to local:", err);
+          console.warn("[AI] LLM failed, fallback:", err);
         }
       }
 
@@ -481,7 +471,6 @@ export const aiRouter = createRouter({
       return suggestion;
     }),
 
-  // Confirm: user confirmed, actually create schedule
   confirm: authedQuery
     .input(z.object({
       title: z.string(),
