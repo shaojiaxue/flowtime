@@ -15,4 +15,5 @@ export const env = {
   databaseUrl: required("DATABASE_URL"),
   jwtSecret: process.env.JWT_SECRET || "flowtime-local-secret",
   kimiOpenUrl: required("KIMI_OPEN_URL"),
+  moonshotApiKey: process.env.MOONSHOT_API_KEY || "",
 };
