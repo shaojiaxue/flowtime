@@ -3,10 +3,21 @@ import { trpc } from '@/providers/trpc'
 import EditScheduleDialog from '@/components/EditScheduleDialog'
 import { format, startOfDay, endOfDay, startOfWeek, startOfMonth, endOfMonth, addDays, addMonths, isSameDay, isSameMonth, getMonthGrid } from '@/lib/date-utils'
 
+// rgba prefix for inline-style concatenation (e.g. + '0.6)')
 const typeColors: Record<string, string> = {
-  deepWork: 'rgba(79,110,247,', meeting: 'rgba(255,107,138,',
-  recovery: 'rgba(54,214,181,', social: 'rgba(167,139,250,',
-  exercise: 'rgba(255,179,71,', other: 'rgba(107,114,128,',
+  deepWork: 'rgba(79,110,247,', meeting: 'rgba(244,63,94,',
+  recovery: 'rgba(16,185,129,', social: 'rgba(139,92,246,',
+  exercise: 'rgba(245,158,11,', other: 'rgba(148,163,184,',
+}
+const typeHex: Record<string, string> = {
+  deepWork: '#4F6EF7', meeting: '#F43F5E',
+  recovery: '#10B981', social: '#8B5CF6',
+  exercise: '#F59E0B', other: '#94A3B8',
+}
+const typeLight: Record<string, string> = {
+  deepWork: '#DBE0FE', meeting: '#FDD8DD',
+  recovery: '#D1F7E9', social: '#EDE9FE',
+  exercise: '#FEF3C7', other: '#F1F5F9',
 }
 const typeLabels: Record<string, string> = {
   deepWork: '深度工作', meeting: '会议', recovery: '恢复',
@@ -133,75 +144,73 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
     </div>
   )
 
-  // Build schedule markers for HTML overlay (positions in %)
+  // Schedule markers for overlay (positions in %)
   const markers = schedules.map((s) => {
     const startH = new Date(s.startTime).getHours()
     const startM = new Date(s.startTime).getMinutes()
     const x = ((startH + startM / 60) / 24) * 100
-    const color = typeColors[s.type]?.replace('rgba(', '').replace(',', '') ?? '107,114,128'
     return {
       id: s.id,
       x,
-      color,
-      type: typeShort[s.type],
-      title: s.title.length > 6 ? s.title.slice(0, 6) + '..' : s.title,
+      label: `${typeShort[s.type]} ${s.title.length > 5 ? s.title.slice(0, 5) + '..' : s.title}`,
     }
   })
 
   return (
-    <div className="relative w-full h-full">
-      {/* SVG: mountains + grid + energy curve only (no text) */}
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full absolute inset-0">
-        <defs>
-          {mountains.map((m, i) => (
-            <linearGradient key={i} id={`lg-${i}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={`${m.color}0.4)`} /><stop offset="100%" stopColor={`${m.color}0.02)`} />
-            </linearGradient>
-          ))}
-        </defs>
-        {/* Energy curve grid lines */}
-        {curve.map((v, h) => {
-          if (h % 3 !== 0) return null
+    <div className="relative w-full h-full" style={{ background: '#FAFBFC' }}>
+      {/* SVG terrain */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full">
+        {/* Grid: vertical hour lines */}
+        {Array.from({ length: 25 }, (_, h) => {
           const x = (h / 24) * 100
-          const y = 100 - (v / 10) * 100
-          return <g key={h}><line x1={x} y1={y} x2={x} y2="100" stroke="rgba(79,110,247,0.06)" strokeWidth="0.3" /></g>
+          return <line key={`v${h}`} x1={x} y1="0" x2={x} y2="100" stroke={h % 6 === 0 ? '#CBD5E1' : '#E2E8F0'} strokeWidth={h % 6 === 0 ? '0.4' : '0.2'} strokeDasharray={h % 6 === 0 ? 'none' : '1 2'} />
         })}
-        {/* Mountain polygons */}
-        {mountains.map((m, i) => <polygon key={i} points={m.points} fill={`url(#lg-${i})`} stroke={`${m.color}0.2)`} strokeWidth="0.2" />)}
-        {/* Dots only (no text) */}
+        {/* Grid: horizontal reference lines */}
+        {[25, 50, 75].map((y) => (
+          <line key={`h${y}`} x1="0" y1={y} x2="100" y2={y} stroke="#E2E8F0" strokeWidth="0.2" strokeDasharray="2 2" />
+        ))}
+
+        {/* Mountain polygons - solid light fills + visible strokes */}
+        {mountains.map((m, i) => (
+          <polygon
+            key={i}
+            points={m.points}
+            fill={typeLight[m.type] || '#F1F5F9'}
+            stroke={typeHex[m.type] || '#94A3B8'}
+            strokeWidth="0.6"
+            opacity="0.85"
+          />
+        ))}
+
+        {/* Energy curve overlay line */}
+        {(() => {
+          const pts = curve.map((v, h) => {
+            const x = (h / 24) * 100
+            const y = 100 - (v / 10) * 70 // leave some padding
+            return `${x},${y}`
+          }).join(' ')
+          return <polyline points={pts} fill="none" stroke="#4F6EF7" strokeWidth="0.8" strokeDasharray="2 1" opacity="0.5" />
+        })()}
+
+        {/* Schedule markers - larger dots */}
         {markers.map((m) => (
-          <circle key={m.id} cx={m.x} cy="88" r="1.2" fill={`rgba(${m.color}0.8)`} />
+          <circle key={m.id} cx={m.x} cy="92" r="2" fill="#1E293B" opacity="0.6" />
+        ))}
+
+        {/* X-axis labels in SVG for crisp rendering */}
+        {[0, 6, 12, 18, 23].map((h) => (
+          <text key={`lbl${h}`} x={(h / 24) * 100} y="98" fill="#94A3B8" fontSize="3.5" textAnchor="middle" fontFamily="Inter, sans-serif">
+            {h}:00
+          </text>
         ))}
       </svg>
 
-      {/* HTML overlay: clear readable labels */}
+      {/* HTML overlay: readable schedule labels */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Hour labels at bottom */}
-        <div className="absolute bottom-1 left-0 right-0 flex justify-between px-1">
-          {[0, 3, 6, 9, 12, 15, 18, 21].map((h) => (
-            <span key={h} className="text-[9px]" style={{ color: 'rgba(255,255,255,0.2)' }}>{h}</span>
-          ))}
-        </div>
-        {/* Schedule markers with labels */}
         {markers.map((m) => (
-          <div
-            key={m.id}
-            className="absolute flex flex-col items-center"
-            style={{
-              left: `${m.x}%`,
-              bottom: '18%',
-              transform: 'translateX(-50%)',
-            }}
-          >
-            <span
-              className="text-[9px] font-medium whitespace-nowrap px-1 py-0.5 rounded"
-              style={{
-                color: `rgba(${m.color}1)`,
-                background: `rgba(${m.color}0.15)`,
-                textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-              }}
-            >
-              {m.type} {m.title}
+          <div key={m.id} className="absolute flex flex-col items-center" style={{ left: `${m.x}%`, bottom: '12%', transform: 'translateX(-50%)' }}>
+            <span className="text-[10px] font-semibold whitespace-nowrap px-2 py-1 rounded-md" style={{ color: '#1E293B', background: 'rgba(255,255,255,0.9)', border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(0,0,0,0.08)' }}>
+              {m.label}
             </span>
           </div>
         ))}
@@ -364,7 +373,7 @@ export default function LandscapeView() {
       <div className="flex flex-wrap gap-3 mb-4">
         {Object.entries(typeLabels).map(([type, label]) => (
           <div key={type} className="flex items-center gap-1.5">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: typeColors[type] + '0.6)' }} />
+            <div className="w-2.5 h-2.5 rounded-sm" style={{ background: typeHex[type] || '#94A3B8' }} />
             <span className="text-[10px]" style={{ color: 'var(--ft-text-sec)' }}>{label}</span>
           </div>
         ))}
@@ -377,13 +386,12 @@ export default function LandscapeView() {
             {viewMode === 'day' ? format(selectedDate, 'M月d日') : '本周'}日程 ({activeSchedules.length})
           </h3>
           {activeSchedules.map(s => {
-            const color = (typeColors[s.type] || 'rgba(107,114,128,') + '0.6)'
             const start = new Date(s.startTime)
             const end = new Date(s.endTime)
             return (
-              <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl group cursor-pointer" style={{ background: `${typeColors[s.type]}0.1)` }}
+              <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl group cursor-pointer" style={{ background: typeLight[s.type] || '#F1F5F9', border: '1px solid #E2E8F0' }}
                 onClick={() => { setEditSchedule(s); setEditOpen(true) }}>
-                <div className="w-1 h-8 rounded-full" style={{ background: color }} />
+                <div className="w-1 h-8 rounded-full" style={{ background: typeHex[s.type] || '#94A3B8' }} />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">{typeShort[s.type]} {s.title}</div>
                   <div className="text-[10px]" style={{ color: 'var(--ft-text-ter)' }}>
@@ -393,7 +401,7 @@ export default function LandscapeView() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(79,110,247,0.1)', color: 'var(--ft-primary-light)' }}>编辑</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-md" style={{ background: `${typeColors[s.type]}0.2)`, color: typeColors[s.type] + '1)' }}>
+                  <span className="text-[10px] px-2 py-0.5 rounded-md" style={{ background: typeLight[s.type] || '#F1F5F9', color: typeHex[s.type] || '#64748B' }}>
                     {Math.round((end.getTime() - start.getTime()) / 60000)}m
                   </span>
                 </div>
