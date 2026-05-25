@@ -49,14 +49,30 @@ async function callLLM(messages: LLMMessage[]): Promise<string> {
   return data.choices?.[0]?.message?.content || "";
 }
 
+/* ─── Get Beijing Time (correct timezone handling) ─── */
+function getBeijingTime(): { year: number; month: number; date: number; hour: number; minute: number; second: number; weekday: number; str: string } {
+  // Format to Asia/Shanghai timezone, then parse components
+  const bjStr = new Date().toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false,
+  });
+  // Parse: "2026/05/25 19:03:01"
+  const m = bjStr.match(/(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+  if (!m) throw new Error("Failed to parse Beijing time");
+  const [, year, month, date, hour, minute, second] = m.map(Number);
+  // Calculate weekday (0=Sun) using a known UTC date for the Beijing date
+  const weekday = new Date(Date.UTC(year, month - 1, date)).getUTCDay();
+  return { year, month, date, hour, minute, second, weekday, str: `${year}${m[2]}${m[3]} ${m[4]}:${m[5]}:${m[6]}` };
+}
+
 /* ─── System Prompt ─── */
 function buildSystemPrompt(): string {
-  const now = new Date();
-  const bj = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  const bjStr = `${bj.getUTCFullYear()}${pad(bj.getUTCMonth() + 1)}${pad(bj.getUTCDate())} ${pad(bj.getUTCHours())}:${pad(bj.getUTCMinutes())}:${pad(bj.getUTCSeconds())}`;
+  const bj = getBeijingTime();
+  const wdNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
-  return `当前北京日期时间：${bjStr}
+  return `当前北京日期时间：${bj.str}（${wdNames[bj.weekday]}）
 
 你的任务：识别用户query中涉及的日程要素，返回JSON。
 
