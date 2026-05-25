@@ -14,4 +14,5 @@ export const env = {
   isProduction: process.env.NODE_ENV === "production",
   databaseUrl: required("DATABASE_URL"),
   jwtSecret: process.env.JWT_SECRET || "flowtime-local-secret",
+  kimiOpenUrl: required("KIMI_OPEN_URL"),
 };

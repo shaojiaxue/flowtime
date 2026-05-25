@@ -2,228 +2,231 @@ import { z } from "zod";
 import { eq, desc } from "drizzle-orm";
 import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
-import { aiConversations } from "@db/schema";
+import { aiConversations, schedules } from "@db/schema";
+import { env } from "./lib/env";
 
-/* ─── Parse Chinese natural language time ─── */
-function parseChineseTime(
-  input: string,
-  now: Date = new Date()
-): {
-  title: string;
-  type: "deepWork" | "meeting" | "recovery" | "social" | "exercise" | "other";
-  energyLevel: number;
-  hasBreathGap: boolean;
-  startTime: Date;
-  endTime: Date;
-} {
-  const lower = input.toLowerCase();
+/* ─── Kimi API Token Management ─── */
 
-  /* 1. Convert Chinese numbers to Arabic */
-  const cnNums: Record<string, string> = {
-    一: "1", 二: "2", 三: "3", 四: "4", 五: "5",
-    六: "6", 七: "7", 八: "8", 九: "9", 十: "10",
-    两: "2",
-  };
-  let processed = lower;
-  for (const [cn, num] of Object.entries(cnNums)) {
-    processed = processed.replace(new RegExp(cn, "g"), num);
+let cachedToken: { token: string; expiresAt: number } | null = null;
+
+async function getAccessToken(): Promise<string> {
+  // Return cached token if still valid (with 5min buffer)
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 5 * 60 * 1000) {
+    return cachedToken.token;
   }
 
-  /* 2. Detect date */
-  let target = new Date(now);
-  target.setHours(0, 0, 0, 0);
+  const resp = await fetch(`${env.kimiOpenUrl}/v1/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      app_id: env.appId,
+      secret: env.appSecret,
+    }),
+  });
 
-  let isTomorrow = false;
-  if (lower.includes("后天")) {
-    target.setDate(target.getDate() + 2);
-  } else if (lower.includes("明天")) {
-    target.setDate(target.getDate() + 1);
-    isTomorrow = true;
-  } else if (lower.includes("下周")) {
-    const wdMap: Record<string, number> = {
-      周一: 0, 周二: 1, 周三: 2, 周四: 3, 周五: 4, 周六: 5, 周日: 6,
-      星期一: 0, 星期二: 1, 星期三: 2, 星期四: 3, 星期五: 4, 星期六: 5, 星期日: 6,
-      星期天: 6,
-    };
-    let found = false;
-    for (const [cn, wd] of Object.entries(wdMap)) {
-      if (lower.includes(cn)) {
-        let diff = wd - now.getDay();
-        if (diff <= 0) diff += 7;
-        target.setDate(target.getDate() + diff);
-        found = true;
-        break;
-      }
-    }
-    if (!found) target.setDate(target.getDate() + 7);
+  if (!resp.ok) {
+    throw new Error(`Failed to get access token: ${resp.status}`);
   }
 
-  /* 3. Detect period (上午/下午/晚上/中午) */
-  let period = 0; // 0=unspecified, 1=morning, 2=afternoon, 3=evening, 4=noon
-  if (lower.includes("中午")) {
-    period = 4; // noon = 12:00, do NOT add 12
-  } else if (lower.includes("上午") || lower.includes("早上") || lower.includes("早晨")) {
-    period = 1;
-  } else if (lower.includes("下午")) {
-    period = 2;
-  } else if (lower.includes("晚上") || lower.includes("傍晚")) {
-    period = 3;
+  const data = (await resp.json()) as { access_token?: string; token?: string };
+  const token = data.access_token || data.token;
+  if (!token) {
+    throw new Error("No access_token in response");
   }
 
-  /* 4. Detect duration */
-  let durationMin: number | null = null;
-  const durMatch = processed.match(/(\d+)\s*个?[半]?\s*小时/);
-  const minMatch = processed.match(/(\d+)\s*分钟/);
-  if (durMatch) {
-    durationMin = parseInt(durMatch[1]) * 60;
-    if (lower.includes("半")) durationMin += 30;
-  } else if (minMatch) {
-    durationMin = parseInt(minMatch[1]);
-  } else if (lower.includes("半小时")) {
-    durationMin = 30;
-  }
-
-  /* 5. Parse start time */
-  let startHour: number | null = null;
-  let startMin = 0;
-  let endHour: number | null = null;
-  let endMin = 0;
-
-  // Pattern A: "X点Y分到Z点W分" (range)
-  const rangeMatch = processed.match(
-    /(\d+)[点:](\d+)?\s*分?\s*[到至\-~]\s*(\d+)[点:](\d+)?\s*分?/
-  );
-  if (rangeMatch) {
-    startHour = parseInt(rangeMatch[1]);
-    if (rangeMatch[2]) startMin = parseInt(rangeMatch[2]);
-    endHour = parseInt(rangeMatch[3]);
-    if (rangeMatch[4]) endMin = parseInt(rangeMatch[4]);
-
-    // Apply period
-    if (period === 2) {
-      if (startHour <= 12) startHour += 12;
-      if (endHour <= 12) endHour += 12;
-    } else if (period === 3) {
-      if (startHour < 12) startHour += 12;
-      if (endHour < 12) endHour += 12;
-    }
-  } else {
-    // Pattern B: single time point
-    const timeMatch = processed.match(/(\d+)[点:](\d+)?\s*分?/);
-    if (timeMatch) {
-      startHour = parseInt(timeMatch[1]);
-      if (timeMatch[2]) startMin = parseInt(timeMatch[2]);
-
-      // Apply period
-      if (period === 2 && startHour <= 12) {
-        startHour += 12;
-      } else if (period === 3 && startHour < 12) {
-        startHour += 12;
-      } else if (period === 1 && startHour === 12) {
-        startHour = 0;
-      } else if (period === 4) {
-        // noon stays 12
-      }
-    }
-
-    // Pattern C: end time ("到6点")
-    const endMatch = processed.match(/[到至](\d+)[点:](\d+)?\s*分?/);
-    if (endMatch) {
-      endHour = parseInt(endMatch[1]);
-      if (endMatch[2]) endMin = parseInt(endMatch[2]);
-      if (period === 2 && endHour <= 12) endHour += 12;
-      if (period === 3 && endHour < 12) endHour += 12;
-    }
-  }
-
-  /* 6. Defaults: if no time specified */
-  if (startHour === null) {
-    // Default: next hour or tomorrow morning
-    if (!isTomorrow && now.getHours() < 20) {
-      startHour = now.getHours() + 1;
-    } else {
-      startHour = 9;
-      if (!isTomorrow) target.setDate(target.getDate() + 1);
-    }
-    startMin = 0;
-  }
-
-  /* 7. Calculate end time */
-  if (endHour === null && durationMin !== null) {
-    const startDt = new Date(target);
-    startDt.setHours(startHour, startMin, 0, 0);
-    const endDt = new Date(startDt.getTime() + durationMin * 60000);
-    endHour = endDt.getHours();
-    endMin = endDt.getMinutes();
-  }
-  if (endHour === null) {
-    endHour = startHour + 1;
-    endMin = startMin;
-  }
-
-  /* 8. Detect type */
-  let type: "deepWork" | "meeting" | "recovery" | "social" | "exercise" | "other" =
-    "other";
-  if (/开会|会议|会|讨论|评审|汇报|brainstorm/.test(lower)) {
-    type = "meeting";
-  } else if (/专注|写代码|coding|深度|方案|代码|开发|编程|写/.test(lower)) {
-    type = "deepWork";
-  } else if (/休息|放松|深呼吸|冥想|恢复|喘息/.test(lower)) {
-    type = "recovery";
-  } else if (/咖啡|约|聊|吃饭|聚餐|午饭|午饭|社交/.test(lower)) {
-    type = "social";
-  } else if (/运动|健身|跑步|瑜伽|游泳|锻炼/.test(lower)) {
-    type = "exercise";
-  }
-
-  /* 9. Extract title */
-  let title = input
-    .replace(/^(帮我|请|给我|需要|想)?\s*(安排|创建|添加|约|定|找)?\s*/, "")
-    .trim();
-  title = title.replace(
-    /(今天|明天|后天|下周|上午|下午|晚上|中午|早上|\d+点|\d+:\d+|半?小时|\d+分钟|[到至]\s*\d+点)/g,
-    ""
-  );
-  title = title.replace(/[,，\s]+$/, "").trim();
-  if (!title) {
-    const labels: Record<string, string> = {
-      deepWork: "深度工作",
-      meeting: "会议",
-      recovery: "休息恢复",
-      social: "社交活动",
-      exercise: "运动健身",
-      other: "日程",
-    };
-    title = labels[type];
-  }
-
-  /* 10. Build final timestamps */
-  const startTime = new Date(target);
-  startTime.setHours(startHour, startMin, 0, 0);
-  const endTime = new Date(target);
-  endTime.setHours(endHour, endMin, 0, 0);
-
-  // Energy
-  const energyMap: Record<string, number> = {
-    deepWork: 9,
-    meeting: 6,
-    recovery: 3,
-    social: 5,
-    exercise: 7,
-    other: 5,
+  // Cache for 55 minutes (tokens usually valid for 1 hour)
+  cachedToken = {
+    token,
+    expiresAt: Date.now() + 55 * 60 * 1000,
   };
 
-  return {
-    title,
-    type,
-    energyLevel: energyMap[type],
-    hasBreathGap: type === "meeting",
-    startTime,
-    endTime,
-  };
+  return token;
 }
 
+/* ─── LLM Call ─── */
+
+interface LLMMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+async function callLLM(messages: LLMMessage[]): Promise<string> {
+  const token = await getAccessToken();
+
+  const resp = await fetch(`${env.kimiOpenUrl}/v1/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      model: "kimi-latest",
+      messages,
+      temperature: 0.2, // Low temperature for deterministic output
+    }),
+  });
+
+  if (!resp.ok) {
+    const errorText = await resp.text();
+    throw new Error(`LLM API error: ${resp.status} ${errorText}`);
+  }
+
+  const data = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  return data.choices?.[0]?.message?.content || "";
+}
+
+/* ─── System Prompt Builder ─── */
+
+function buildSystemPrompt(): string {
+  const now = new Date();
+  // Format as Beijing time for the prompt
+  const beijingTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const dateStr = beijingTime.toISOString().slice(0, 19).replace("T", " ");
+  const weekday = ["日", "一", "二", "三", "四", "五", "六"][beijingTime.getUTCDay()];
+
+  return `你是 FlowTime 流时的智能日程助手。当前北京时间：${dateStr}（周${weekday}）。
+
+你的核心能力是通过自然语言理解用户的日程需求，并返回结构化的操作指令。
+
+## 时间解析规则（严格遵循）
+1. 所有时间基于**东八区（北京时间）**
+2. "今天" = 今天的北京时间
+3. "明天" = 明天的北京时间  
+4. "后天" = 后天的北京时间
+5. "下周X" = 下一个周X的北京时间
+6. "上午/早上" = 8-12点，12点归上午需特殊处理
+7. "下午" = 12点以后加12小时（下午4点=16:00）
+8. "晚上" = 18点以后
+9. "中午" = 12:00
+10. 如果用户同时说"持续N小时"和"到X点"，**以"到X点"为准作为结束时间**
+11. 如果只说"持续N小时"，endTime = startTime + N小时
+12. 如果什么都没说，默认持续1小时
+
+## 日程类型判断
+- "deepWork": 写代码、专注工作、设计方案、编程、学习、阅读、深度思考
+- "meeting": 开会、会议、讨论、评审、汇报、brainstorm、面试
+- "recovery": 休息、放松、冥想、深呼吸、午睡、恢复
+- "social": 咖啡、约饭、聚餐、聊天、社交、团建
+- "exercise": 运动、健身、跑步、瑜伽、游泳、锻炼
+- "other": 其他未分类
+
+## 能量级别（1-10）
+- deepWork: 9
+- meeting: 6
+- recovery: 3
+- social: 5
+- exercise: 7
+- other: 5
+
+## 输出格式
+你必须返回**纯 JSON**，不要包含任何 markdown 代码块标记或额外文字：
+
+如果用户要求创建/安排/添加日程：
+{
+  "action": "create_schedule",
+  "schedule": {
+    "title": "简洁的日程标题（去除时间描述词）",
+    "type": "deepWork|meeting|recovery|social|exercise|other",
+    "startTime": "YYYY-MM-DDTHH:mm:ss+08:00",
+    "endTime": "YYYY-MM-DDTHH:mm:ss+08:00",
+    "energyLevel": 5,
+    "hasBreathGap": false,
+    "description": ""
+  },
+  "reply": "给用户的友好回复，包含确认时间和标题"
+}
+
+如果只是闲聊或询问：
+{
+  "action": "chat",
+  "reply": "回复内容"
+}
+
+## 示例
+用户："下午4点集中时间写2个小时代码到6点"
+→ {
+  "action": "create_schedule",
+  "schedule": {
+    "title": "写代码",
+    "type": "deepWork",
+    "startTime": "2026-05-25T16:00:00+08:00",
+    "endTime": "2026-05-25T18:00:00+08:00",
+    "energyLevel": 9,
+    "hasBreathGap": false
+  },
+  "reply": "好的，已为你安排今天16:00-18:00的深度工作时间「写代码」。"
+}
+
+用户："明天上午10点开产品评审会"
+→ {
+  "action": "create_schedule",
+  "schedule": {
+    "title": "产品评审会",
+    "type": "meeting",
+    "startTime": "2026-05-26T10:00:00+08:00",
+    "endTime": "2026-05-26T11:00:00+08:00",
+    "energyLevel": 6,
+    "hasBreathGap": true
+  },
+  "reply": "已为你安排明天上午10:00-11:00的会议「产品评审会」，已自动添加呼吸间隙。"
+}`;
+}
+
+/* ─── JSON Parser ─── */
+
+interface AICreateSchedule {
+  action: "create_schedule";
+  schedule: {
+    title: string;
+    type: string;
+    startTime: string;
+    endTime: string;
+    energyLevel?: number;
+    hasBreathGap?: boolean;
+    description?: string;
+  };
+  reply: string;
+}
+
+interface AIChat {
+  action: "chat";
+  reply: string;
+}
+
+type AIResponse = AICreateSchedule | AIChat;
+
+function parseAIResponse(content: string): AIResponse {
+  // Try to extract JSON from the response
+  // Model might wrap in markdown code blocks, try to unwrap
+  let jsonStr = content.trim();
+
+  // Remove markdown code block wrappers if present
+  if (jsonStr.startsWith("```json")) {
+    jsonStr = jsonStr.slice(7);
+    if (jsonStr.endsWith("```")) {
+      jsonStr = jsonStr.slice(0, -3);
+    }
+  } else if (jsonStr.startsWith("```")) {
+    jsonStr = jsonStr.slice(3);
+    if (jsonStr.endsWith("```")) {
+      jsonStr = jsonStr.slice(0, -3);
+    }
+  }
+
+  jsonStr = jsonStr.trim();
+
+  try {
+    return JSON.parse(jsonStr) as AIResponse;
+  } catch {
+    // If JSON parsing fails, treat as chat
+    return { action: "chat", reply: content };
+  }
+}
+
+/* ─── Router ─── */
+
 export const aiRouter = createRouter({
+  // ─── Get chat history ───────────────────────────
   history: authedQuery.query(async ({ ctx }) => {
     const db = getDb();
     const rows = await db
@@ -235,71 +238,130 @@ export const aiRouter = createRouter({
     return rows.reverse();
   }),
 
+  // ─── Chat + Auto-create schedule ────────────────
   chat: authedQuery
     .input(z.object({ message: z.string().min(1).max(2000) }))
     .mutation(async ({ ctx, input }) => {
       const db = getDb();
+      const userId = ctx.user.id;
 
+      // 1. Save user message
       await db.insert(aiConversations).values({
-        userId: ctx.user.id,
+        userId,
         role: "user",
         content: input.message,
       });
 
-      // Parse full time + title + type
-      const parsed = parseChineseTime(input.message);
+      // 2. Get recent context (last 10 messages for context)
+      const recentMessages = await db
+        .select()
+        .from(aiConversations)
+        .where(eq(aiConversations.userId, userId))
+        .orderBy(desc(aiConversations.createdAt))
+        .limit(10);
 
-      const typeLabels: Record<string, string> = {
-        deepWork: "深度工作",
-        meeting: "会议",
-        recovery: "恢复",
-        social: "社交",
-        exercise: "运动",
-        other: "其他",
-      };
-      const energyLabels: Record<number, string> = {
-        9: "⚡⚡⚡ 高能量",
-        6: "⚡⚡ 中等能量",
-        3: "⚡ 低能量",
-        7: "⚡⚡ 中等能量",
-        5: "⚡⚡ 中等能量",
-      };
+      const contextMessages: LLMMessage[] = recentMessages
+        .reverse()
+        .map((m) => ({
+          role: m.role as "user" | "assistant",
+          content: m.content,
+        }));
 
-      const dateStr = parsed.startTime.toLocaleDateString("zh-CN", {
-        month: "short",
-        day: "numeric",
-        weekday: "short",
-      });
-      const timeStr = parsed.startTime.toLocaleTimeString("zh-CN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-      const endStr = parsed.endTime.toLocaleTimeString("zh-CN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
+      // 3. Call LLM
+      const llmMessages: LLMMessage[] = [
+        { role: "system", content: buildSystemPrompt() },
+        ...contextMessages,
+        { role: "user", content: input.message },
+      ];
 
+      let aiContent: string;
+      try {
+        aiContent = await callLLM(llmMessages);
+      } catch {
+        // Fallback: simple error response
+        const fallback = {
+          text: "抱歉，AI 助手暂时不可用，请稍后再试。",
+          action: "chat" as const,
+        };
+        await db.insert(aiConversations).values({
+          userId,
+          role: "assistant",
+          content: JSON.stringify(fallback),
+        });
+        return fallback;
+      }
+
+      // 4. Parse AI response
+      const parsed = parseAIResponse(aiContent);
+
+      if (parsed.action === "create_schedule") {
+        // 5. Directly create schedule in DB
+        const s = parsed.schedule;
+        const startTime = new Date(s.startTime);
+        const endTime = new Date(s.endTime);
+
+        await db.insert(schedules).values({
+          userId,
+          title: s.title,
+          type: s.type as "deepWork" | "meeting" | "recovery" | "social" | "exercise" | "other",
+          description: s.description || "",
+          startTime,
+          endTime,
+          energyLevel: Number(s.energyLevel ?? 5),
+          hasBreathGap: s.hasBreathGap ?? false,
+        });
+
+        // Format for frontend
+        const timeStr = startTime.toLocaleTimeString("zh-CN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "Asia/Shanghai",
+        });
+        const endStr = endTime.toLocaleTimeString("zh-CN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: "Asia/Shanghai",
+        });
+        const dateStr = startTime.toLocaleDateString("zh-CN", {
+          month: "short",
+          day: "numeric",
+          weekday: "short",
+          timeZone: "Asia/Shanghai",
+        });
+
+        const response = {
+          text: parsed.reply,
+          action: "created" as const,
+          schedule: {
+            title: s.title,
+            type: s.type,
+            energyLevel: String(s.energyLevel ?? 5),
+            hasBreathGap: String(s.hasBreathGap ?? false),
+            time: `${dateStr} ${timeStr} - ${endStr}`,
+            startTime: s.startTime,
+            endTime: s.endTime,
+          },
+        };
+
+        await db.insert(aiConversations).values({
+          userId,
+          role: "assistant",
+          content: JSON.stringify(response),
+        });
+
+        return response;
+      }
+
+      // Just chat
       const response = {
-        text: `已理解：「${parsed.title}」`,
-        action: "suggest_schedule" as const,
-        suggestedSchedule: {
-          title: parsed.title,
-          type: parsed.type,
-          energyLevel: String(parsed.energyLevel),
-          hasBreathGap: String(parsed.hasBreathGap),
-          typeLabel: typeLabels[parsed.type],
-          energyLabel: energyLabels[parsed.energyLevel] || "⚡⚡",
-          time: `${dateStr} ${timeStr} - ${endStr}`,
-          // ISO timestamps - frontend uses these directly
-          startTime: parsed.startTime.toISOString(),
-          endTime: parsed.endTime.toISOString(),
-        },
+        text: parsed.reply,
+        action: "chat" as const,
       };
 
       await db.insert(aiConversations).values({
-        userId: ctx.user.id,
+        userId,
         role: "assistant",
         content: JSON.stringify(response),
       });
@@ -307,6 +369,7 @@ export const aiRouter = createRouter({
       return response;
     }),
 
+  // ─── Clear chat history ─────────────────────────
   clear: authedQuery.mutation(async ({ ctx }) => {
     const db = getDb();
     await db

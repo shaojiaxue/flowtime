@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { trpc } from '@/providers/trpc'
-import { useNavigate } from 'react-router'
 
 const QUICK_PROMPTS = [
   '今天下午3点开会，讨论产品方案',
@@ -9,22 +8,20 @@ const QUICK_PROMPTS = [
   '明天上午10点约老李喝咖啡',
 ]
 
-interface SuggestedSchedule {
+interface CreatedSchedule {
   title: string
   type: string
   energyLevel: string
   hasBreathGap: string
-  typeLabel: string
-  energyLabel: string
   time: string
-  startTime: string  // ISO timestamp from backend
-  endTime: string    // ISO timestamp from backend
+  startTime: string
+  endTime: string
 }
 
 interface ParsedContent {
   text: string
   action?: string
-  suggestedSchedule?: SuggestedSchedule
+  schedule?: CreatedSchedule
 }
 
 interface Message {
@@ -35,9 +32,7 @@ interface Message {
 }
 
 export default function AIView() {
-  const navigate = useNavigate()
   const [input, setInput] = useState('')
-  const [createdIds, setCreatedIds] = useState<Set<number>>(new Set())
   const chatEndRef = useRef<HTMLDivElement>(null)
   const utils = trpc.useUtils()
 
@@ -46,13 +41,8 @@ export default function AIView() {
   const chatMutation = trpc.ai.chat.useMutation({
     onSuccess: () => {
       utils.ai.history.invalidate()
-      setInput('')
-    },
-  })
-
-  const createSchedule = trpc.schedule.create.useMutation({
-    onSuccess: () => {
       utils.schedule.list.invalidate()
+      setInput('')
     },
   })
 
@@ -86,24 +76,17 @@ export default function AIView() {
     chatMutation.mutate({ message: prompt })
   }
 
-  const handleCreateSchedule = (suggested: SuggestedSchedule, messageId: number) => {
-    // Use ISO timestamps directly from backend — no re-parsing
-    createSchedule.mutate(
-      {
-        title: suggested.title,
-        startTime: suggested.startTime,
-        endTime: suggested.endTime,
-        type: suggested.type as 'deepWork' | 'meeting' | 'recovery' | 'social' | 'exercise' | 'other',
-        energyLevel: parseInt(suggested.energyLevel) || 5,
-        hasBreathGap: suggested.hasBreathGap === 'true',
-      },
-      {
-        onSuccess: () => {
-          setCreatedIds(prev => new Set(prev).add(messageId))
-          setTimeout(() => navigate('/app/calendar'), 600)
-        },
-      }
-    )
+  // Get type label
+  const getTypeLabel = (type: string) => {
+    const labels: Record<string, string> = {
+      deepWork: '深度工作',
+      meeting: '会议',
+      recovery: '休息恢复',
+      social: '社交',
+      exercise: '运动',
+      other: '其他',
+    }
+    return labels[type] || type
   }
 
   return (
@@ -114,7 +97,7 @@ export default function AIView() {
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>AI 助手</h1>
           <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(54,214,181,0.15)', color: 'var(--ft-accent2)' }}>● 在线</span>
         </div>
-        <p className="text-xs" style={{ color: 'var(--ft-text-sec)' }}>用自然语言创建日程，AI 自动解析时间</p>
+        <p className="text-xs" style={{ color: 'var(--ft-text-sec)' }}>用自然语言创建日程，AI 自动解析并直接添加</p>
       </div>
 
       {/* Quick Prompts */}
@@ -148,34 +131,31 @@ export default function AIView() {
               background: msg.role === 'assistant' ? 'rgba(79,110,247,0.1)' : 'rgba(255,255,255,0.08)',
               border: msg.role === 'assistant' ? '1px solid rgba(79,110,247,0.15)' : '1px solid rgba(255,255,255,0.08)',
             }}>
-              {msg.role === 'assistant' && msg.parsedContent?.suggestedSchedule ? (
+              {/* AI created a schedule — show confirmation card */}
+              {msg.role === 'assistant' && msg.parsedContent?.action === 'created' && msg.parsedContent.schedule ? (
                 <div>
                   <div>{msg.parsedContent.text}</div>
-                  <div className="mt-3 p-3 rounded-xl space-y-2" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="mt-3 p-3 rounded-xl space-y-2" style={{ background: 'rgba(54,214,181,0.08)', border: '1px solid rgba(54,214,181,0.2)' }}>
+                    <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--ft-accent2)' }}>
+                      <span>✅</span>
+                      <span>已添加到日程</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span style={{ color: 'var(--ft-text-sec)' }}>标题</span>
+                      <span style={{ color: 'var(--ft-primary-light)' }}>{msg.parsedContent.schedule.title}</span>
+                    </div>
                     <div className="flex justify-between text-xs">
                       <span style={{ color: 'var(--ft-text-sec)' }}>时间</span>
-                      <span style={{ color: 'var(--ft-primary-light)' }}>{msg.parsedContent.suggestedSchedule.time}</span>
+                      <span style={{ color: 'var(--ft-primary-light)' }}>{msg.parsedContent.schedule.time}</span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span style={{ color: 'var(--ft-text-sec)' }}>类型</span>
-                      <span>{msg.parsedContent.suggestedSchedule.typeLabel}</span>
+                      <span>{getTypeLabel(msg.parsedContent.schedule.type)}</span>
                     </div>
-                    <div className="flex justify-between text-xs">
-                      <span style={{ color: 'var(--ft-text-sec)' }}>能量</span>
-                      <span style={{ color: 'var(--ft-accent2)' }}>{msg.parsedContent.suggestedSchedule.energyLabel}</span>
-                    </div>
-                    <button
-                      onClick={() => handleCreateSchedule(msg.parsedContent!.suggestedSchedule!, msg.id)}
-                      disabled={createSchedule.isPending || createdIds.has(msg.id)}
-                      className="w-full mt-2 py-2 rounded-lg text-xs font-medium text-white transition-all disabled:opacity-50"
-                      style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))' }}
-                    >
-                      {createdIds.has(msg.id) ? '✅ 已添加 · 跳转中...' : createSchedule.isPending ? '创建中...' : '添加到日程'}
-                    </button>
                   </div>
                 </div>
               ) : (
-                <div>{msg.content}</div>
+                <div>{msg.parsedContent?.text || msg.content}</div>
               )}
             </div>
           </div>
