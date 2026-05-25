@@ -101,3 +101,31 @@ export const aiConversations = mysqlTable("aiConversations", {
 
 export type AIConversation = typeof aiConversations.$inferSelect;
 export type InsertAIConversation = typeof aiConversations.$inferInsert;
+
+// ─── Page Views (access log) ─────────────────────────────────────
+
+export const pageViews = mysqlTable("pageViews", {
+  id: serial("id").primaryKey(),
+  path: varchar("path", { length: 255 }).notNull(),
+  visitorId: varchar("visitorId", { length: 64 }).notNull(), // hash of IP + userAgent
+  userId: bigint("userId", { mode: "number", unsigned: true }), // nullable for guests
+  userAgent: varchar("userAgent", { length: 500 }),
+  referer: varchar("referer", { length: 500 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PageView = typeof pageViews.$inferSelect;
+export type InsertPageView = typeof pageViews.$inferInsert;
+
+// ─── Feature Usage (feature tracking) ──────────────────────────────
+
+export const featureUsage = mysqlTable("featureUsage", {
+  id: serial("id").primaryKey(),
+  feature: varchar("feature", { length: 64 }).notNull(), // 'schedule_create', 'ai_chat', 'login', etc.
+  userId: bigint("userId", { mode: "number", unsigned: true }),
+  detail: varchar("detail", { length: 255 }), // optional extra info
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type FeatureUsage = typeof featureUsage.$inferSelect;
+export type InsertFeatureUsage = typeof featureUsage.$inferInsert;

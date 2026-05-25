@@ -9,6 +9,7 @@ import LandscapeView from './pages/app/LandscapeView'
 import AIView from './pages/app/AIView'
 import InsightView from './pages/app/InsightView'
 import SettingsView from './pages/app/SettingsView'
+import AdminDashboard from './pages/admin/Dashboard'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="insight" element={<InsightView />} />
         <Route path="settings" element={<SettingsView />} />
       </Route>
+      <Route path="/admin" element={<AdminDashboard />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
