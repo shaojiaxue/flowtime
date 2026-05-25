@@ -133,19 +133,80 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
     </div>
   )
 
+  // Build schedule markers for HTML overlay (positions in %)
+  const markers = schedules.map((s) => {
+    const startH = new Date(s.startTime).getHours()
+    const startM = new Date(s.startTime).getMinutes()
+    const x = ((startH + startM / 60) / 24) * 100
+    const color = typeColors[s.type]?.replace('rgba(', '').replace(',', '') ?? '107,114,128'
+    return {
+      id: s.id,
+      x,
+      color,
+      type: typeShort[s.type],
+      title: s.title.length > 6 ? s.title.slice(0, 6) + '..' : s.title,
+    }
+  })
+
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full">
-      <defs>
-        {mountains.map((m, i) => (
-          <linearGradient key={i} id={`lg-${i}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={`${m.color}0.4)`} /><stop offset="100%" stopColor={`${m.color}0.02)`} />
-          </linearGradient>
+    <div className="relative w-full h-full">
+      {/* SVG: mountains + grid + energy curve only (no text) */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full absolute inset-0">
+        <defs>
+          {mountains.map((m, i) => (
+            <linearGradient key={i} id={`lg-${i}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={`${m.color}0.4)`} /><stop offset="100%" stopColor={`${m.color}0.02)`} />
+            </linearGradient>
+          ))}
+        </defs>
+        {/* Energy curve grid lines */}
+        {curve.map((v, h) => {
+          if (h % 3 !== 0) return null
+          const x = (h / 24) * 100
+          const y = 100 - (v / 10) * 100
+          return <g key={h}><line x1={x} y1={y} x2={x} y2="100" stroke="rgba(79,110,247,0.06)" strokeWidth="0.3" /></g>
+        })}
+        {/* Mountain polygons */}
+        {mountains.map((m, i) => <polygon key={i} points={m.points} fill={`url(#lg-${i})`} stroke={`${m.color}0.2)`} strokeWidth="0.2" />)}
+        {/* Dots only (no text) */}
+        {markers.map((m) => (
+          <circle key={m.id} cx={m.x} cy="88" r="1.2" fill={`rgba(${m.color}0.8)`} />
         ))}
-      </defs>
-      {curve.map((v, h) => { if (h % 3 !== 0) return null; const x = (h / 24) * 100; const y = 100 - (v / 10) * 100; return <g key={h}><line x1={x} y1={y} x2={x} y2="100" stroke="rgba(79,110,247,0.06)" strokeWidth="0.3" /><text x={x} y="98" fill="rgba(255,255,255,0.2)" fontSize="3" textAnchor="middle">{h}</text></g> })}
-      {mountains.map((m, i) => <polygon key={i} points={m.points} fill={`url(#lg-${i})`} stroke={`${m.color}0.2)`} strokeWidth="0.2" />)}
-      {schedules.map((s) => { const startH = new Date(s.startTime).getHours(); const startM = new Date(s.startTime).getMinutes(); const x = ((startH + startM / 60) / 24) * 100; const color = typeColors[s.type]?.replace('rgba(', '').replace(',', '') ?? '107,114,128'; return <g key={s.id}><circle cx={x} cy="85" r="1.5" fill={`rgba(${color}0.8)`} /><text x={x} y="82" fill={`rgba(${color}0.9)`} fontSize="2.5" textAnchor="middle">{typeShort[s.type]}{s.title.length > 4 ? s.title.slice(0, 4) + '..' : s.title}</text></g> })}
-    </svg>
+      </svg>
+
+      {/* HTML overlay: clear readable labels */}
+      <div className="absolute inset-0 pointer-events-none">
+        {/* Hour labels at bottom */}
+        <div className="absolute bottom-1 left-0 right-0 flex justify-between px-1">
+          {[0, 3, 6, 9, 12, 15, 18, 21].map((h) => (
+            <span key={h} className="text-[9px]" style={{ color: 'rgba(255,255,255,0.2)' }}>{h}</span>
+          ))}
+        </div>
+        {/* Schedule markers with labels */}
+        {markers.map((m) => (
+          <div
+            key={m.id}
+            className="absolute flex flex-col items-center"
+            style={{
+              left: `${m.x}%`,
+              bottom: '18%',
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <span
+              className="text-[9px] font-medium whitespace-nowrap px-1 py-0.5 rounded"
+              style={{
+                color: `rgba(${m.color}1)`,
+                background: `rgba(${m.color}0.15)`,
+                textShadow: '0 1px 3px rgba(0,0,0,0.5)',
+              }}
+            >
+              {m.type} {m.title}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

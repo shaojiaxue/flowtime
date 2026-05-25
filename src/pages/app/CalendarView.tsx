@@ -164,6 +164,7 @@ function MonthGrid({ monthDate, selectedDate, onSelectDate, scheduleMap, totalHo
 /* ─── Day Energy Bar ─── */
 function DayEnergyBar({ curve, date }: { curve: number[]; date: Date }) {
   const hourLabels = [6, 9, 12, 15, 18, 21]
+  const maxVal = Math.max(...curve, 1)
   return (
     <div className="glass p-4 mb-4">
       <div className="flex justify-between items-center mb-3">
@@ -174,24 +175,41 @@ function DayEnergyBar({ curve, date }: { curve: number[]; date: Date }) {
           <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: 'var(--ft-accent)' }} />低谷</span>
         </div>
       </div>
-      <div className="flex gap-[2px] h-16 items-end">
+      {/* Chart container with explicit min-height */}
+      <div className="flex gap-[3px] items-end" style={{ height: 80, minHeight: 80 }}>
         {curve.map((v, i) => {
-          const h = (i * 24) / curve.length
+          const h = Math.round((i * 24) / curve.length)
           const isDaytime = h >= 6 && h <= 22
-          const height = Math.max(3, (v / 10) * 100)
+          const pct = Math.max(8, (v / maxVal) * 90)
           const barColor = v >= 8 ? 'var(--ft-primary)' : v >= 5 ? 'var(--ft-accent3)' : 'var(--ft-accent)'
           return (
-            <div key={i} className="flex-1 flex flex-col items-center gap-1 group relative">
-              <div className="w-full rounded-t-sm" style={{ height: `${height}%`, background: isDaytime ? `${barColor}44` : `${barColor}22`, borderTop: `1px solid ${barColor}66` }} />
-              <div className="absolute -top-6 opacity-0 group-hover:opacity-100 transition-opacity text-[9px] px-1.5 py-0.5 rounded whitespace-nowrap" style={{ background: 'var(--ft-glass)', color: 'var(--ft-text-sec)' }}>
-                {Math.round(h)}:00 · {v}/10
+            <div key={i} className="flex-1 flex flex-col items-center gap-0.5 group relative" style={{ height: '100%', justifyContent: 'flex-end' }}>
+              <div
+                className="w-full rounded-t"
+                style={{
+                  height: `${pct}%`,
+                  minHeight: 4,
+                  background: isDaytime
+                    ? `linear-gradient(180deg, ${barColor}66 0%, ${barColor}33 100%)`
+                    : `linear-gradient(180deg, ${barColor}33 0%, ${barColor}11 100%)`,
+                  borderTop: `2px solid ${barColor}`,
+                  transition: 'height 0.3s ease',
+                }}
+              />
+              {/* Tooltip on hover */}
+              <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity text-[9px] px-2 py-0.5 rounded-md whitespace-nowrap z-10"
+                style={{ background: 'var(--ft-glass)', color: 'var(--ft-text-sec)', border: '1px solid var(--ft-glass-border)' }}>
+                {h}:00 · {v}/10
               </div>
             </div>
           )
         })}
       </div>
-      <div className="flex justify-between mt-1">
-        {hourLabels.map(h => <span key={h} className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>{h}:00</span>)}
+      {/* X-axis labels */}
+      <div className="flex justify-between mt-2 pt-1" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+        {hourLabels.map(h => (
+          <span key={h} className="text-[10px] tabular-nums" style={{ color: 'var(--ft-text-ter)' }}>{h}:00</span>
+        ))}
       </div>
     </div>
   )
