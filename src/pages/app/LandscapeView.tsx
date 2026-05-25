@@ -144,38 +144,43 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
     </div>
   )
 
-  // Schedule markers with anti-collision layout
-  const MIN_GAP = 14 // minimum % gap to avoid overlap
-  const markers = (() => {
+  // Schedule labels inside SVG — calculate y-position based on terrain height
+  const labels = useMemo(() => {
     const raw = schedules.map((s) => {
       const startH = new Date(s.startTime).getHours()
       const startM = new Date(s.startTime).getMinutes()
       const x = ((startH + startM / 60) / 24) * 100
+      // terrain height at this hour (same formula as mountains)
+      const ti = ['deepWork', 'meeting', 'social', 'recovery', 'exercise', 'other'].indexOf(s.type)
+      const intensity = Number(s.energyLevel) / 10
+      const terrainH = 100 - intensity * 60 * (1 - Math.max(ti, 0) * 0.1)
       return {
         id: s.id,
         x,
-        label: `${typeShort[s.type]} ${s.title.length > 5 ? s.title.slice(0, 5) + '..' : s.title}`,
+        y: terrainH,
+        short: `${typeShort[s.type]}${s.title.length > 3 ? s.title.slice(0, 3) : s.title}`,
+        color: typeHex[s.type] || '#64748B',
       }
     }).sort((a, b) => a.x - b.x)
 
-    // Stagger vertically when labels are too close
+    // Anti-collision: stagger upward when too close
+    const MIN_GAP = 12
     let lastX = -Infinity
-    let stagger = false
+    let staggerIdx = 0
     return raw.map((m) => {
       const gap = m.x - lastX
       if (gap < MIN_GAP) {
-        stagger = !stagger
+        staggerIdx += 1
       } else {
-        stagger = false
+        staggerIdx = 0
       }
       lastX = m.x
-      return { ...m, stagger }
+      return { ...m, yOffset: staggerIdx * 7 } // stack upward 7 units each
     })
-  })()
+  }, [schedules])
 
   return (
-    <div className="relative w-full h-full" style={{ background: '#FAFBFC' }}>
-      {/* SVG terrain */}
+    <div className="w-full h-full" style={{ background: '#FAFBFC' }}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full">
         {/* Grid: vertical hour lines */}
         {Array.from({ length: 25 }, (_, h) => {
@@ -187,53 +192,44 @@ function MountainTerrain({ schedules, curve }: { schedules: Array<{ startTime: D
           <line key={`h${y}`} x1="0" y1={y} x2="100" y2={y} stroke="#E2E8F0" strokeWidth="0.2" strokeDasharray="2 2" />
         ))}
 
-        {/* Mountain polygons - solid light fills + visible strokes */}
+        {/* Mountain polygons */}
         {mountains.map((m, i) => (
-          <polygon
-            key={i}
-            points={m.points}
-            fill={typeLight[m.type] || '#F1F5F9'}
-            stroke={typeHex[m.type] || '#94A3B8'}
-            strokeWidth="0.6"
-            opacity="0.85"
-          />
+          <polygon key={i} points={m.points} fill={typeLight[m.type] || '#F1F5F9'} stroke={typeHex[m.type] || '#94A3B8'} strokeWidth="0.6" opacity="0.85" />
         ))}
 
-        {/* Energy curve overlay line */}
+        {/* Energy curve */}
         {(() => {
-          const pts = curve.map((v, h) => {
-            const x = (h / 24) * 100
-            const y = 100 - (v / 10) * 70 // leave some padding
-            return `${x},${y}`
-          }).join(' ')
-          return <polyline points={pts} fill="none" stroke="#4F6EF7" strokeWidth="0.8" strokeDasharray="2 1" opacity="0.5" />
+          const pts = curve.map((v, h) => `${(h / 24) * 100},${100 - (v / 10) * 70}`).join(' ')
+          return <polyline points={pts} fill="none" stroke="#4F6EF7" strokeWidth="0.8" strokeDasharray="2 1" opacity="0.4" />
         })()}
 
-        {/* Schedule markers - larger dots */}
-        {markers.map((m) => (
-          <circle key={m.id} cx={m.x} cy="92" r="2" fill="#1E293B" opacity="0.6" />
+        {/* Colored dots at terrain base */}
+        {labels.map((m) => (
+          <circle key={`dot-${m.id}`} cx={m.x} cy={Math.min(m.y + 3, 96)} r="1.5" fill={m.color} opacity="0.7" />
         ))}
 
-        {/* X-axis labels in SVG for crisp rendering */}
+        {/* Schedule labels directly in SVG — staggered upward to avoid overlap */}
+        {labels.map((m) => (
+          <g key={`lbl-${m.id}`}>
+            <text
+              x={m.x}
+              y={Math.max(m.y - 3 - m.yOffset, 5)}
+              fill={m.color}
+              fontSize="3.2"
+              fontWeight="600"
+              textAnchor="middle"
+              fontFamily="Inter, sans-serif"
+            >
+              {m.short}
+            </text>
+          </g>
+        ))}
+
+        {/* X-axis time labels */}
         {[0, 6, 12, 18, 23].map((h) => (
-          <text key={`lbl${h}`} x={(h / 24) * 100} y="98" fill="#94A3B8" fontSize="3.5" textAnchor="middle" fontFamily="Inter, sans-serif">
-            {h}:00
-          </text>
+          <text key={`t${h}`} x={(h / 24) * 100} y="98" fill="#94A3B8" fontSize="3.5" textAnchor="middle" fontFamily="Inter, sans-serif">{h}:00</text>
         ))}
       </svg>
-
-      {/* HTML overlay: readable schedule labels with anti-collision */}
-      <div className="absolute inset-0 pointer-events-none">
-        {markers.map((m: any) => (
-          <div key={m.id} className="absolute flex flex-col items-center" style={{ left: `${m.x}%`, bottom: m.stagger ? '28%' : '12%', transform: 'translateX(-50%)' }}>
-            {/* Dot */}
-            <div className="w-2 h-2 rounded-full mb-1" style={{ background: '#4F6EF7' }} />
-            <span className="text-[9px] font-medium whitespace-nowrap px-2 py-1 rounded-md" style={{ color: '#1E293B', background: 'rgba(255,255,255,0.95)', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-              {m.label}
-            </span>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }
