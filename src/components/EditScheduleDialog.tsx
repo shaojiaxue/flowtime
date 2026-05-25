@@ -25,8 +25,7 @@ function toBeijingDatetimeLocal(d: Date): string {
 }
 
 function fromBeijingDatetimeLocal(str: string): Date {
-  const beijing = new Date(str + ':00+08:00')
-  return new Date(beijing.getTime() - 8 * 60 * 60 * 1000)
+  return new Date(str + ':00+08:00')
 }
 
 interface ScheduleData {

@@ -28,8 +28,9 @@ function toBeijingDatetimeLocal(d: Date): string {
 
 /** Parse a Beijing datetime-local string to UTC Date */
 function fromBeijingDatetimeLocal(str: string): Date {
-  const beijing = new Date(str + ':00+08:00')
-  return new Date(beijing.getTime() - 8 * 60 * 60 * 1000)
+  // str is Beijing time like "2026-05-26T09:00"
+  // Append +08:00 to parse as Beijing timezone → returns UTC Date directly
+  return new Date(str + ':00+08:00')
 }
 
 export default function CreateScheduleDialog({ children }: { children?: React.ReactNode }) {
