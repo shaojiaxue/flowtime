@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { trpc } from '@/providers/trpc'
-import { format, subDays, addDays, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay } from 'date-fns'
+import { format, subDays, addDays, subMonths, addMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay, getWeek } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import EditScheduleDialog from '@/components/EditScheduleDialog'
 import {
@@ -94,6 +94,74 @@ function ScheduleItem({ schedule, onEdit }: { schedule: any; onEdit: (s: any) =>
   )
 }
 
+/* ─── Week View ─── */
+function WeekView({ selectedDate, schedules, onSelectDay }: { selectedDate: Date; schedules: any[]; onSelectDay: (d: Date) => void }) {
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 })
+  const weekEnd = endOfWeek(selectedDate, { weekStartsOn: 1 })
+  const weekNumber = getWeek(selectedDate, { weekStartsOn: 1 })
+
+  const days = useMemo(() => {
+    const d: Date[] = []
+    for (let i = 0; i < 7; i++) d.push(addDays(weekStart, i))
+    return d
+  }, [weekStart])
+
+  const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-semibold" style={{ color: 'var(--ft-text-sec)' }}>
+          第{weekNumber}周 · {format(weekStart, 'M月d日')} - {format(weekEnd, 'M月d日')}
+        </span>
+      </div>
+
+      {days.map((day, idx) => {
+        const isToday = isSameDay(day, new Date())
+        const isSelected = isSameDay(day, selectedDate)
+        const dayScheds = schedules.filter((s: any) => isSameDay(new Date(s.startTime), day))
+        const totalMin = dayScheds.reduce((a: number, s: any) => a + (new Date(s.endTime).getTime() - new Date(s.startTime).getTime()) / 60000, 0)
+
+        return (
+          <div key={day.toISOString()}
+            className="rounded-xl transition-all hover:shadow-sm cursor-pointer"
+            style={{
+              background: isSelected ? '#E8EAFF' : '#fff',
+              border: `1.5px solid ${isSelected ? '#5468FF30' : 'var(--ft-border)'}`,
+            }}
+            onClick={() => onSelectDay(day)}>
+            <div className="flex items-center gap-3 px-3 py-2.5">
+              <div className="flex flex-col items-center w-9">
+                <span className="text-[10px] font-medium" style={{ color: isToday ? '#5468FF' : 'var(--ft-text-ter)' }}>{dayNames[idx]}</span>
+                <span className="text-sm font-bold" style={{ color: isToday ? '#5468FF' : 'var(--ft-text)' }}>{day.getDate()}</span>
+                {isToday && <span className="w-1 h-1 rounded-full mt-0.5" style={{ background: '#5468FF' }} />}
+              </div>
+              <div className="flex-1 min-w-0">
+                {dayScheds.length === 0 ? (
+                  <span className="text-[11px]" style={{ color: 'var(--ft-text-ter)' }}>无日程</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1">
+                    {dayScheds.slice(0, 4).map((s: any) => {
+                      const cfg = TYPE_META[s.type] || TYPE_META.other
+                      return (
+                        <span key={s.id} className="text-[10px] px-1.5 py-0.5 rounded-md font-medium" style={{ background: cfg.bg, color: cfg.color }}>
+                          {format(new Date(s.startTime), 'HH:mm')} {s.title.slice(0, 6)}
+                        </span>
+                      )
+                    })}
+                    {dayScheds.length > 4 && <span className="text-[10px]" style={{ color: 'var(--ft-text-ter)' }}>+{dayScheds.length - 4}</span>}
+                  </div>
+                )}
+              </div>
+              {totalMin > 0 && <span className="text-[10px] tabular-nums" style={{ color: 'var(--ft-text-ter)' }}>{Math.round(totalMin)}m</span>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /* ─── Month Grid ─── */
 function MonthGrid({ monthDate, schedules, onSelect }: { monthDate: Date; schedules: any[]; onSelect: (d: Date) => void }) {
   const grid = useMemo(() => {
@@ -146,19 +214,29 @@ function MonthGrid({ monthDate, schedules, onSelect }: { monthDate: Date; schedu
 
 /* ─── Main ─── */
 export default function CalendarView() {
-  const [viewMode, setViewMode] = useState<'day' | 'month'>('day')
+  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day')
   const [selectedDate, setSelectedDate] = useState(new Date())
+  const [monthCursor, setMonthCursor] = useState(new Date())
   const [editSchedule, setEditSchedule] = useState<any>(null)
   const [editOpen, setEditOpen] = useState(false)
-
-  const monthCursor = selectedDate
-  const dayStart = new Date(selectedDate); dayStart.setHours(0, 0, 0, 0)
-  const dayEnd = new Date(selectedDate); dayEnd.setHours(23, 59, 59, 999)
-  const { data: dayData } = trpc.schedule.list.useQuery({ start: dayStart.toISOString(), end: dayEnd.toISOString() })
+  // Query range based on view mode
+  const queryStart = useMemo(() => {
+    if (viewMode === 'week') { const s = startOfWeek(selectedDate, { weekStartsOn: 1 }); s.setHours(0, 0, 0, 0); return s }
+    const s = new Date(selectedDate); s.setHours(0, 0, 0, 0); return s
+  }, [selectedDate, viewMode])
+  const queryEnd = useMemo(() => {
+    if (viewMode === 'week') { const e = endOfWeek(selectedDate, { weekStartsOn: 1 }); e.setHours(23, 59, 59, 999); return e }
+    const e = new Date(selectedDate); e.setHours(23, 59, 59, 999); return e
+  }, [selectedDate, viewMode])
+  const { data: rangeData } = trpc.schedule.list.useQuery({ start: queryStart.toISOString(), end: queryEnd.toISOString() })
   const { data: profile } = trpc.energy.get.useQuery()
 
   const curve = useMemo(() => profile?.energyCurve ? (profile.energyCurve as string).split(',').map(Number) : Array(24).fill(5), [profile])
-  const daySchedules = useMemo(() => (dayData ?? []).filter((s: any) => ['scheduled', 'completed'].includes(s.status)), [dayData])
+  const activeSchedules = useMemo(() => (rangeData ?? []).filter((s: any) => ['scheduled', 'completed'].includes(s.status)), [rangeData])
+  const daySchedules = useMemo(() => {
+    const ds = format(selectedDate, 'yyyy-MM-dd')
+    return activeSchedules.filter((s: any) => format(new Date(s.startTime), 'yyyy-MM-dd') === ds)
+  }, [activeSchedules, selectedDate])
   const totalMins = daySchedules.reduce((a: number, s: any) => a + (new Date(s.endTime).getTime() - new Date(s.startTime).getTime()) / 60000, 0)
   const peakH = curve.indexOf(Math.max(...curve))
   const lowH = curve.indexOf(Math.min(...curve))
@@ -172,15 +250,23 @@ export default function CalendarView() {
           <p className="text-[11px] mt-0.5" style={{ color: 'var(--ft-text-ter)' }}>{format(selectedDate, 'yyyy年M月d日 EEEE', { locale: zhCN })}</p>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => setSelectedDate(subDays(selectedDate, 1))} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text-sec)' }}><ChevronLeft className="w-4 h-4" /></button>
-          <button onClick={() => setSelectedDate(new Date())} className="px-2.5 h-7 rounded-lg text-[11px] font-medium transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text)' }}>今天</button>
-          <button onClick={() => setSelectedDate(addDays(selectedDate, 1))} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text-sec)' }}><ChevronRight className="w-4 h-4" /></button>
+          <button onClick={() => {
+            if (viewMode === 'day') { setSelectedDate(subDays(selectedDate, 1)) }
+            else if (viewMode === 'week') { setSelectedDate(subDays(selectedDate, 7)) }
+            else { setMonthCursor(subMonths(monthCursor, 1)) }
+          }} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text-sec)' }}><ChevronLeft className="w-4 h-4" /></button>
+          <button onClick={() => { setSelectedDate(new Date()); setMonthCursor(new Date()) }} className="px-2.5 h-7 rounded-lg text-[11px] font-medium transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text)' }}>今天</button>
+          <button onClick={() => {
+            if (viewMode === 'day') { setSelectedDate(addDays(selectedDate, 1)) }
+            else if (viewMode === 'week') { setSelectedDate(addDays(selectedDate, 7)) }
+            else { setMonthCursor(addMonths(monthCursor, 1)) }
+          }} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all hover:shadow-sm" style={{ border: '1px solid var(--ft-border)', color: 'var(--ft-text-sec)' }}><ChevronRight className="w-4 h-4" /></button>
         </div>
       </div>
 
       {/* View Tabs */}
       <div className="flex gap-1 p-0.5 rounded-xl mb-4" style={{ background: '#F0F1F5', width: 'fit-content' }}>
-        {[{ k: 'day' as const, l: '日' }, { k: 'month' as const, l: '月' }].map((v) => (
+        {[{ k: 'day' as const, l: '日' }, { k: 'week' as const, l: '周' }, { k: 'month' as const, l: '月' }].map((v) => (
           <button key={v.k} onClick={() => setViewMode(v.k)}
             className="px-3 py-1 rounded-lg text-[11px] font-semibold transition-all"
             style={{ background: viewMode === v.k ? '#fff' : 'transparent', color: viewMode === v.k ? 'var(--ft-text)' : 'var(--ft-text-ter)', boxShadow: viewMode === v.k ? '0 1px 2px rgba(0,0,0,0.06)' : 'none' }}>
@@ -228,8 +314,10 @@ export default function CalendarView() {
             {daySchedules.map((s: any) => <ScheduleItem key={s.id} schedule={s} onEdit={(sched) => { setEditSchedule(sched); setEditOpen(true) }} />)}
           </div>
         </>
+      ) : viewMode === 'week' ? (
+        <WeekView selectedDate={selectedDate} schedules={activeSchedules} onSelectDay={(d) => { setSelectedDate(d); setViewMode('day') }} />
       ) : (
-        <MonthGrid monthDate={monthCursor} schedules={dayData ?? []} onSelect={(d) => { setSelectedDate(d); setViewMode('day') }} />
+        <MonthGrid monthDate={monthCursor} schedules={activeSchedules} onSelect={(d) => { setSelectedDate(d); setViewMode('day') }} />
       )}
 
       <EditScheduleDialog schedule={editSchedule} open={editOpen} onOpenChange={setEditOpen} />
