@@ -4,53 +4,100 @@ import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 import { aiConversations } from "@db/schema";
 
-// Simulated AI responses
-const AI_RESPONSES: Record<string, { text: string; schedule?: Record<string, string> }> = {
-  "约": {
-    text: "已为你分析时间线和能量曲线，找到最佳时段：",
-    schedule: { title: "约见", type: "social", energyLevel: "6" },
-  },
-  "会": {
-    text: "检测到会议安排，已根据你的能量曲线推荐时段：",
-    schedule: { title: "会议", type: "meeting", energyLevel: "7" },
-  },
-  "写": {
-    text: "深度工作模式已开启！已为你预留专注时段：",
-    schedule: { title: "深度工作", type: "deepWork", energyLevel: "9" },
-  },
-  "休息": {
-    text: "合理安排休息很重要。已为你预留恢复时段：",
-    schedule: { title: "休息恢复", type: "recovery", energyLevel: "3" },
-  },
-};
-
-function generateAIResponse(input: string): { text: string; action?: string; suggestedSchedule?: Record<string, string> } {
+// Parse natural language to extract scheduling intent
+function parseScheduleIntent(input: string): {
+  title: string;
+  type: "deepWork" | "meeting" | "recovery" | "social" | "exercise" | "other";
+  energyLevel: number;
+  hasBreathGap: boolean;
+  when: "today" | "tomorrow" | "nextWeek" | "later";
+  duration: number; // minutes
+} {
   const lower = input.toLowerCase();
 
-  // Check for keywords
-  for (const [keyword, response] of Object.entries(AI_RESPONSES)) {
-    if (lower.includes(keyword)) {
-      return {
-        text: response.text,
-        action: "suggest_schedule",
-        suggestedSchedule: response.schedule,
-      };
-    }
+  // Detect type
+  let type: "deepWork" | "meeting" | "recovery" | "social" | "exercise" | "other" = "other";
+  if (lower.includes("开会") || lower.includes("会议") || lower.includes("会") || lower.includes("讨论") || lower.includes("评审")) {
+    type = "meeting";
+  } else if (lower.includes("专注") || lower.includes("写代码") || lower.includes("写") || lower.includes("coding") || lower.includes("深度") || lower.includes("方案")) {
+    type = "deepWork";
+  } else if (lower.includes("休息") || lower.includes("放松") || lower.includes("深呼吸") || lower.includes("冥想") || lower.includes("恢复")) {
+    type = "recovery";
+  } else if (lower.includes("咖啡") || lower.includes("约") || lower.includes("聊") || lower.includes("吃饭") || lower.includes("聚餐")) {
+    type = "social";
+  } else if (lower.includes("运动") || lower.includes("健身") || lower.includes("跑步") || lower.includes("瑜伽")) {
+    type = "exercise";
   }
 
-  // Default responses
-  if (lower.includes("?") || lower.includes("什么") || lower.includes("怎么")) {
-    return { text: "FlowTime 是一款以能量管理为核心的智能日程应用。你可以用自然语言创建日程，比如「明天下午3点开会」或「下周找时间专注写代码」。" };
-  }
+  // Detect duration
+  let duration = 60;
+  const hourMatch = lower.match(/(\d+)\s*小时?/);
+  const minMatch = lower.match(/(\d+)\s*分钟?/);
+  if (hourMatch) duration = parseInt(hourMatch[1]) * 60;
+  if (minMatch) duration = parseInt(minMatch[1]);
+  if (lower.includes("半小时")) duration = 30;
 
-  if (lower.includes("谢谢") || lower.includes("感谢")) {
-    return { text: "不客气！随时为你效劳 🌊 有任何时间管理的问题都可以问我。" };
-  }
+  // Detect when
+  let when: "today" | "tomorrow" | "nextWeek" | "later" = "today";
+  if (lower.includes("明天")) when = "tomorrow";
+  else if (lower.includes("下周")) when = "nextWeek";
+  else if (lower.includes("待会") || lower.includes("稍后")) when = "later";
+
+  // Extract title
+  let title = input;
+  // Remove common prefixes
+  title = title.replace(/^(帮我|请|给我|需要)?(安排|创建|添加|约|定)?/g, "").trim();
+  // Remove time references
+  title = title.replace(/(今天|明天|下周|下午|上午|晚上|\d+点|\d+:\d+|半小时|\d+小时|\d+分钟)/g, "").trim();
+  if (!title) title = type === "meeting" ? "会议" : type === "deepWork" ? "深度工作" : "日程";
+
+  // Energy level based on type
+  const energyMap: Record<string, number> = {
+    deepWork: 9,
+    meeting: 6,
+    recovery: 3,
+    social: 5,
+    exercise: 7,
+    other: 5,
+  };
 
   return {
-    text: `收到！我已理解你的需求：「${input}」。正在根据你的能量曲线和现有日程为你寻找最佳安排...`,
-    action: "processing",
+    title,
+    type,
+    energyLevel: energyMap[type],
+    hasBreathGap: type === "meeting",
+    when,
+    duration,
   };
+}
+
+function generateTimeDescription(intent: ReturnType<typeof parseScheduleIntent>): string {
+  const now = new Date();
+  let target = new Date(now);
+
+  if (intent.when === "tomorrow") {
+    target.setDate(target.getDate() + 1);
+    target.setHours(14, 0, 0, 0);
+  } else if (intent.when === "nextWeek") {
+    target.setDate(target.getDate() + 7);
+    target.setHours(9, 0, 0, 0);
+  } else if (intent.when === "later") {
+    target.setHours(target.getHours() + 2);
+  } else {
+    // Today - default to next available slot
+    const h = now.getHours();
+    if (h < 9) target.setHours(9, 0, 0, 0);
+    else if (h < 12) target.setHours(h + 1, 0, 0, 0);
+    else if (h < 14) target.setHours(14, 0, 0, 0);
+    else target.setHours(h + 1, 0, 0, 0);
+  }
+
+  const dateStr = target.toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
+  const timeStr = target.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const endTarget = new Date(target.getTime() + intent.duration * 60000);
+  const endStr = endTarget.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+  return `${dateStr} ${timeStr} - ${endStr}`;
 }
 
 export const aiRouter = createRouter({
@@ -66,7 +113,7 @@ export const aiRouter = createRouter({
     return rows.reverse();
   }),
 
-  // ─── Send message to AI ──────────────────────────────────────
+  // ─── Parse intent + Create schedule ──────────────────────────
   chat: authedQuery
     .input(z.object({ message: z.string().min(1).max(2000) }))
     .mutation(async ({ ctx, input }) => {
@@ -79,15 +126,48 @@ export const aiRouter = createRouter({
         content: input.message,
       });
 
-      // Generate AI response
-      const response = generateAIResponse(input.message);
+      // Parse intent
+      const intent = parseScheduleIntent(input.message);
+      const timeDesc = generateTimeDescription(intent);
+
+      // Build response
+      const typeLabels: Record<string, string> = {
+        deepWork: "深度工作",
+        meeting: "会议",
+        recovery: "恢复",
+        social: "社交",
+        exercise: "运动",
+        other: "其他",
+      };
+
+      const energyLabels: Record<number, string> = {
+        9: "⚡⚡⚡ 高能量",
+        6: "⚡⚡ 中等能量",
+        3: "⚡ 低能量",
+        5: "⚡⚡ 中等能量",
+        7: "⚡⚡ 中等能量",
+      };
+
+      const response = {
+        text: `已理解你的需求：「${intent.title}」`,
+        action: "suggest_schedule" as const,
+        suggestedSchedule: {
+          title: intent.title,
+          type: intent.type,
+          energyLevel: String(intent.energyLevel),
+          time: timeDesc,
+          duration: String(intent.duration),
+          hasBreathGap: String(intent.hasBreathGap),
+          typeLabel: typeLabels[intent.type],
+          energyLabel: energyLabels[intent.energyLevel] || "⚡⚡ 中等能量",
+        },
+      };
 
       // Store AI response
-      const aiContent = JSON.stringify(response);
       await db.insert(aiConversations).values({
         userId: ctx.user.id,
         role: "assistant",
-        content: aiContent,
+        content: JSON.stringify(response),
       });
 
       return response;
