@@ -242,3 +242,26 @@
     display: none !important;
   }
 }
+
+/* ===== Hide Platform Branding Widgets ===== */
+[id*="kimi"][style*="fixed"],
+[class*="kimi"][style*="fixed"],
+[id*="agent"][style*="fixed"],
+[class*="agent"][style*="fixed"],
+[id*="portal"][style*="fixed"],
+[class*="portal"][style*="fixed"],
+[id*="Kimi"][style*="fixed"],
+[class*="Kimi"][style*="fixed"],
+[id*="Agent"][style*="fixed"],
+[class*="Agent"][style*="fixed"],
+[id*="widget"][style*="fixed"],
+[class*="widget"][style*="fixed"],
+[id*="badge"][style*="fixed"],
+[class*="badge"][style*="fixed"],
+[id*="feedback"][style*="fixed"],
+[class*="feedback"][style*="fixed"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

@@ -8,5 +8,39 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Remove platform branding widgets -->
+    <script>
+      (function() {
+        var selectors = [
+          '[id*="kimi"]', '[class*="kimi"]',
+          '[id*="agent"]', '[class*="agent"]',
+          '[id*="portal"]', '[class*="portal"]',
+          '[id*="Kimi"]', '[class*="Kimi"]',
+          '[id*="Agent"]', '[class*="Agent"]',
+          '[id*="widget"]', '[class*="widget"]',
+          '[id*="badge"]', '[class*="badge"]',
+          '[id*="feedback"]', '[class*="feedback"]',
+          '[id*="corner"]', '[class*="corner"]'
+        ];
+        function remove() {
+          selectors.forEach(function(s) {
+            document.querySelectorAll(s).forEach(function(el) {
+              if (el.id === 'root') return;
+              var style = window.getComputedStyle(el);
+              if (style.position === 'fixed' && (
+                parseInt(style.right) < 100 || parseInt(style.bottom) < 100 ||
+                parseInt(style.left) > window.innerWidth - 200
+              )) {
+                el.remove();
+              }
+            });
+          });
+        }
+        remove();
+        if (window.MutationObserver) {
+          new MutationObserver(function() { remove(); }).observe(document.body, { childList: true, subtree: true });
+        }
+      })();
+    </script>
   </body>
 </html>
