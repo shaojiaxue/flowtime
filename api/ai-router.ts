@@ -21,9 +21,11 @@ interface ParsedSchedule {
 }
 
 /* ─── Moonshot API ─── */
-const MOONSHOT_BASE_URL = "https://api.moonshot.ai/v1";
+const MOONSHOT_BASE_URL = "https://api.moonshot.cn/v1";
 
 async function callLLM(messages: LLMMessage[]): Promise<string> {
+  console.log("[LLM] Calling Moonshot API, key prefix:", env.moonshotApiKey.slice(0, 8) + "...");
+
   const resp = await fetch(`${MOONSHOT_BASE_URL}/chat/completions`, {
     method: "POST",
     headers: {
@@ -37,13 +39,14 @@ async function callLLM(messages: LLMMessage[]): Promise<string> {
     }),
   });
 
+  const respText = await resp.text();
+  console.log("[LLM] Response status:", resp.status, "body:", respText.substring(0, 200));
+
   if (!resp.ok) {
-    const text = await resp.text();
-    console.error("[LLM] API error:", resp.status, text);
-    throw new Error(`LLM ${resp.status}`);
+    throw new Error(`Moonshot API ${resp.status}: ${respText.substring(0, 200)}`);
   }
 
-  const data = (await resp.json()) as {
+  const data = JSON.parse(respText) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
   return data.choices?.[0]?.message?.content || "";
