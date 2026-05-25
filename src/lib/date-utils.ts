@@ -73,3 +73,42 @@ export function getWeekDates(date: Date): Date[] {
   const monday = startOfWeek(date)
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
 }
+
+// ─── Month helpers ───────────────────────────────────────────────
+
+export function startOfMonth(date: Date | string): Date {
+  const d = startOfDay(date)
+  d.setDate(1)
+  return d
+}
+
+export function endOfMonth(date: Date | string): Date {
+  const d = startOfMonth(date)
+  d.setMonth(d.getMonth() + 1)
+  d.setDate(0)
+  d.setHours(23, 59, 59, 999)
+  return d
+}
+
+export function addMonths(date: Date | string, months: number): Date {
+  const d = new Date(date)
+  d.setMonth(d.getMonth() + months)
+  return d
+}
+
+export function isSameMonth(a: Date | string, b: Date | string): boolean {
+  const da = typeof a === 'string' ? new Date(a) : a
+  const db = typeof b === 'string' ? new Date(b) : b
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth()
+}
+
+// Returns array of 42 dates (6 rows x 7 cols) to render a month grid
+export function getMonthGrid(date: Date): Date[] {
+  const firstDay = startOfMonth(date)
+  const start = new Date(firstDay)
+  // Monday-start: shift so day 0 (Sun) -> 6, day 1 (Mon) -> 0
+  const dayOfWeek = firstDay.getDay()
+  const offset = dayOfWeek === 0 ? 6 : dayOfWeek - 1
+  start.setDate(start.getDate() - offset)
+  return Array.from({ length: 42 }, (_, i) => addDays(start, i))
+}
