@@ -29,7 +29,7 @@ interface CreatedSchedule {
 
 interface ParsedContent {
   text: string
-  action?: string
+  action?: 'chat' | 'suggest' | 'created'
   schedule?: CreatedSchedule
 }
 
@@ -50,8 +50,14 @@ export default function AIView() {
   const chatMutation = trpc.ai.chat.useMutation({
     onSuccess: () => {
       utils.ai.history.invalidate()
-      utils.schedule.list.invalidate()
       setInput('')
+    },
+  })
+
+  const confirmMutation = trpc.ai.confirm.useMutation({
+    onSuccess: () => {
+      utils.ai.history.invalidate()
+      utils.schedule.list.invalidate()
     },
   })
 
@@ -143,8 +149,26 @@ export default function AIView() {
                 : undefined
               }>
 
-              {/* Schedule created card */}
-              {msg.role === 'assistant' && msg.parsedContent?.action === 'created' && msg.parsedContent.schedule ? (
+              {/* AI suggestion — needs user confirmation */}
+              {msg.role === 'assistant' && msg.parsedContent?.action === 'suggest' && msg.parsedContent.schedule ? (
+                <div>
+                  <div className="mb-2">{msg.parsedContent.text}</div>
+                  <SuggestCard
+                    schedule={msg.parsedContent.schedule}
+                    onConfirm={(s) => {
+                      confirmMutation.mutate({
+                        title: s.title,
+                        type: s.type as 'deepWork' | 'meeting' | 'recovery' | 'social' | 'exercise' | 'other',
+                        startTime: s.startTime,
+                        endTime: s.endTime,
+                        energyLevel: Number(s.energyLevel),
+                        hasBreathGap: s.hasBreathGap === 'true',
+                      })
+                    }}
+                    isPending={confirmMutation.isPending}
+                  />
+                </div>
+              ) : msg.role === 'assistant' && msg.parsedContent?.action === 'created' && msg.parsedContent.schedule ? (
                 <div>
                   <div className="mb-1">{msg.parsedContent.text}</div>
                   <ScheduleCard schedule={msg.parsedContent.schedule} />
@@ -195,6 +219,73 @@ export default function AIView() {
           style={{ background: input.trim() ? 'linear-gradient(135deg, #4F6EF7, #3B50D7)' : '#CBD5E1' }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function SuggestCard({
+  schedule,
+  onConfirm,
+  isPending,
+}: {
+  schedule: CreatedSchedule
+  onConfirm: (s: CreatedSchedule) => void
+  isPending: boolean
+}) {
+  const [confirmed, setConfirmed] = useState(false)
+  const cfg = TYPE_CONFIG[schedule.type] || TYPE_CONFIG.other
+
+  const handleConfirm = () => {
+    setConfirmed(true)
+    onConfirm(schedule)
+  }
+
+  if (confirmed) {
+    return (
+      <div className="mt-2 p-3 rounded-xl text-center text-xs" style={{ background: '#D1F7E9', color: '#059669' }}>
+        <span className="font-medium">✓ 已添加到日程</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-2 rounded-xl overflow-hidden" style={{ border: `1.5px solid ${cfg.color}`, background: cfg.bg }}>
+      {/* Schedule info */}
+      <div className="px-3 py-2.5 space-y-1.5">
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>标题</span>
+          <span className="font-medium" style={{ color: cfg.color }}>{schedule.title}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>时间</span>
+          <span className="font-medium" style={{ color: 'var(--ft-text)' }}>{schedule.time}</span>
+        </div>
+        <div className="flex justify-between text-xs">
+          <span style={{ color: 'var(--ft-text-ter)' }}>类型</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-md font-medium" style={{ background: cfg.bg, color: cfg.color }}>
+            {cfg.label}
+          </span>
+        </div>
+      </div>
+      {/* Actions */}
+      <div className="flex gap-0" style={{ borderTop: `1px solid ${cfg.color}20` }}>
+        <button
+          onClick={handleConfirm}
+          disabled={isPending}
+          className="flex-1 py-2.5 text-xs font-semibold transition-all disabled:opacity-50"
+          style={{ color: cfg.color, background: 'transparent' }}
+        >
+          {isPending ? '添加中...' : '✓ 确认添加'}
+        </button>
+        <div style={{ width: '1px', background: `${cfg.color}20` }} />
+        <button
+          onClick={() => setConfirmed(true)}
+          className="flex-1 py-2.5 text-xs font-medium transition-all"
+          style={{ color: 'var(--ft-text-ter)', background: 'transparent' }}
+        >
+          取消
         </button>
       </div>
     </div>

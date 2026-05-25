@@ -384,58 +384,6 @@ function parseChineseTimeLocal(input: string): ParsedSchedule {
   };
 }
 
-/* ═══════════════════════════════════════════
-   Schedule Creation Helper
-   ═══════════════════════════════════════════ */
-
-async function createScheduleFromParsed(
-  userId: number,
-  parsed: ParsedSchedule,
-): Promise<{ text: string; action: "created"; schedule: Record<string, string> }> {
-  const db = getDb();
-
-  await db.insert(schedules).values({
-    userId,
-    title: parsed.title,
-    type: parsed.type,
-    description: parsed.description || "",
-    startTime: parsed.startTime,
-    endTime: parsed.endTime,
-    energyLevel: parsed.energyLevel,
-    hasBreathGap: parsed.hasBreathGap,
-  });
-
-  // Format for display (in Beijing time)
-  const fmt = (d: Date) =>
-    d.toLocaleTimeString("zh-CN", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Asia/Shanghai",
-    });
-  const fmtDate = (d: Date) =>
-    d.toLocaleDateString("zh-CN", {
-      month: "short",
-      day: "numeric",
-      weekday: "short",
-      timeZone: "Asia/Shanghai",
-    });
-
-  return {
-    text: `已为你安排${fmtDate(parsed.startTime)} ${fmt(parsed.startTime)}-${fmt(parsed.endTime)}的「${parsed.title}」`,
-    action: "created",
-    schedule: {
-      title: parsed.title,
-      type: parsed.type,
-      energyLevel: String(parsed.energyLevel),
-      hasBreathGap: String(parsed.hasBreathGap),
-      time: `${fmtDate(parsed.startTime)} ${fmt(parsed.startTime)} - ${fmt(parsed.endTime)}`,
-      startTime: parsed.startTime.toISOString(),
-      endTime: parsed.endTime.toISOString(),
-    },
-  };
-}
-
 /** Quick test: verify the local parser works for common cases */
 export function _testLocalParser() {
   const cases = [
@@ -557,21 +505,81 @@ export const aiRouter = createRouter({
         }
       }
 
-      // ══════ Create schedule ══════
-      const response = await createScheduleFromParsed(userId, parsed);
+      // ══════ Return suggestion (user must confirm) ══════
+      const fmt = (d: Date) =>
+        d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Shanghai" });
+      const fmtDate = (d: Date) =>
+        d.toLocaleDateString("zh-CN", { month: "short", day: "numeric", weekday: "short", timeZone: "Asia/Shanghai" });
 
-      // Override text if LLM provided a better reply
-      if (replyText) {
-        response.text = replyText;
-      }
+      const suggestion = {
+        text: replyText || `为你识别到以下日程，请确认是否添加`,
+        action: "suggest" as const,
+        schedule: {
+          title: parsed.title,
+          type: parsed.type,
+          energyLevel: parsed.energyLevel,
+          hasBreathGap: parsed.hasBreathGap,
+          time: `${fmtDate(parsed.startTime)} ${fmt(parsed.startTime)} - ${fmt(parsed.endTime)}`,
+          startTime: parsed.startTime.toISOString(),
+          endTime: parsed.endTime.toISOString(),
+        },
+      };
 
       await db.insert(aiConversations).values({
         userId,
         role: "assistant",
-        content: JSON.stringify(response),
+        content: JSON.stringify(suggestion),
       });
 
-      return response;
+      return suggestion;
+    }),
+
+  // ─── Confirm and create schedule ────────────
+  confirm: authedQuery
+    .input(
+      z.object({
+        title: z.string(),
+        type: z.enum(["deepWork", "meeting", "recovery", "social", "exercise", "other"]),
+        startTime: z.string(),
+        endTime: z.string(),
+        energyLevel: z.number().min(1).max(10).default(5),
+        hasBreathGap: z.boolean().default(false),
+        description: z.string().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const db = getDb();
+      const userId = ctx.user.id;
+
+      await db.insert(schedules).values({
+        userId,
+        title: input.title,
+        type: input.type,
+        description: input.description || "",
+        startTime: new Date(input.startTime),
+        endTime: new Date(input.endTime),
+        energyLevel: input.energyLevel,
+        hasBreathGap: input.hasBreathGap,
+      });
+
+      const fmt = (d: Date) =>
+        d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Shanghai" });
+      const fmtDate = (d: Date) =>
+        d.toLocaleDateString("zh-CN", { month: "short", day: "numeric", weekday: "short", timeZone: "Asia/Shanghai" });
+
+      return {
+        text: `已添加「${input.title}」到日程`,
+        action: "created" as const,
+        schedule: {
+          title: input.title,
+          type: input.type,
+          energyLevel: String(input.energyLevel),
+          hasBreathGap: String(input.hasBreathGap),
+          time: `${fmtDate(new Date(input.startTime))} ${fmt(new Date(input.startTime))} - ${fmt(new Date(input.endTime))}`,
+          startTime: input.startTime,
+          endTime: input.endTime,
+        },
+      };
     }),
 
   // ─── Clear chat history ─────────────────────
