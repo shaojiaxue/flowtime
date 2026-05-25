@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '@/hooks/useAuth'
 import { useEffect } from 'react'
+import CreateScheduleDialog from '@/components/CreateScheduleDialog'
 
 const tabs = [
   { path: '/app/calendar', label: '日历', icon: '📅' },
@@ -51,7 +52,7 @@ export default function AppLayout() {
         borderRight: '1px solid var(--ft-glass-border)',
       }}>
         {/* Logo */}
-        <div className="flex items-center gap-2 px-3 py-4 mb-4">
+        <div className="flex items-center gap-2 px-3 py-4 mb-2">
           <span className="text-xl">🌊</span>
           <span className="text-lg font-bold" style={{
             background: 'linear-gradient(135deg, var(--ft-primary-light), var(--ft-accent))',
@@ -59,6 +60,19 @@ export default function AppLayout() {
             WebkitTextFillColor: 'transparent',
             fontFamily: 'var(--font-display)',
           }}>FlowTime</span>
+        </div>
+
+        {/* New Schedule Button (Desktop) */}
+        <div className="px-3 mb-4">
+          <CreateScheduleDialog>
+            <button
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-white transition-all hover:brightness-110 active:scale-95"
+              style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))' }}
+            >
+              <span className="text-base">+</span>
+              新建日程
+            </button>
+          </CreateScheduleDialog>
         </div>
 
         {/* Nav items */}
@@ -100,9 +114,24 @@ export default function AppLayout() {
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto pb-20 md:pb-0 relative">
         <div className="max-w-3xl mx-auto px-4 py-6">
           <Outlet />
+        </div>
+
+        {/* Mobile FAB (Floating Action Button) */}
+        <div className="md:hidden fixed bottom-20 right-4 z-30">
+          <CreateScheduleDialog>
+            <button
+              className="w-14 h-14 rounded-full text-white text-2xl flex items-center justify-center shadow-lg transition-all hover:brightness-110 active:scale-90"
+              style={{
+                background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))',
+                boxShadow: '0 4px 20px rgba(79,110,247,0.4)',
+              }}
+            >
+              +
+            </button>
+          </CreateScheduleDialog>
         </div>
       </main>
 
