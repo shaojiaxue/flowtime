@@ -154,7 +154,7 @@ export default function EditScheduleDialog({ schedule, open, onOpenChange }: Edi
         className="sm:max-w-md border-0"
         style={{
           background: 'linear-gradient(160deg, #1a1a2e 0%, #16213e 100%)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          border: '1px solid #E2E8F0',
           color: 'var(--ft-text)',
         }}
       >
@@ -179,7 +179,7 @@ export default function EditScheduleDialog({ schedule, open, onOpenChange }: Edi
                 <button key={t.value} type="button" onClick={() => setType(t.value)}
                   className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all"
                   style={{
-                    background: type === t.value ? 'rgba(79,110,247,0.25)' : 'rgba(255,255,255,0.05)',
+                    background: type === t.value ? 'rgba(79,110,247,0.12)' : 'rgba(255,255,255,0.05)',
                     color: type === t.value ? 'var(--ft-primary-light)' : 'var(--ft-text-sec)',
                     border: type === t.value ? '1px solid rgba(79,110,247,0.4)' : '1px solid transparent',
                   }}>
@@ -229,7 +229,7 @@ export default function EditScheduleDialog({ schedule, open, onOpenChange }: Edi
           </div>
 
           {error && (
-            <div className="text-xs px-3 py-2 rounded-lg" style={{ background: 'rgba(255,107,138,0.1)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
+            <div className="text-xs px-3 py-2 rounded-lg" style={{ background: 'rgba(244,63,94,0.06)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
               {error}
             </div>
           )}
@@ -238,7 +238,7 @@ export default function EditScheduleDialog({ schedule, open, onOpenChange }: Edi
           <div className="flex gap-2">
             <button type="button" onClick={handleDelete} disabled={deleteSchedule.isPending}
               className="flex-shrink-0 px-4 py-3 rounded-xl text-xs font-medium transition-all disabled:opacity-50"
-              style={{ background: 'rgba(255,107,138,0.15)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
+              style={{ background: 'rgba(244,63,94,0.08)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
               删除
             </button>
             <button type="submit" disabled={updateSchedule.isPending}

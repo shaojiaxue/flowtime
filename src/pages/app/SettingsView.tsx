@@ -49,7 +49,7 @@ export default function SettingsView() {
           onClick={logout}
           className="w-full py-2 rounded-xl text-xs font-medium transition-all"
           style={{
-            background: 'rgba(255,107,138,0.1)',
+            background: 'rgba(244,63,94,0.06)',
             color: 'var(--ft-accent)',
             border: '1px solid rgba(255,107,138,0.2)',
           }}
@@ -70,7 +70,7 @@ export default function SettingsView() {
                 onClick={() => updateProfile.mutate({ chronotype: type })}
                 className="flex-1 py-2 rounded-xl text-xs font-medium transition-all"
                 style={{
-                  background: profile?.chronotype === type ? 'rgba(79,110,247,0.2)' : 'var(--ft-glass)',
+                  background: profile?.chronotype === type ? 'rgba(79,110,247,0.1)' : 'var(--ft-glass)',
                   color: profile?.chronotype === type ? 'var(--ft-primary-light)' : 'var(--ft-text-sec)',
                   border: profile?.chronotype === type ? '1px solid rgba(79,110,247,0.3)' : '1px solid var(--ft-glass-border)',
                 }}
@@ -128,7 +128,7 @@ export default function SettingsView() {
       {/* About */}
       <div className="text-center py-4">
         <div className="text-lg font-bold mb-1" style={{
-          background: 'linear-gradient(135deg, var(--ft-primary-light), var(--ft-accent))',
+          background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))',
           WebkitBackgroundClip: 'text',
           WebkitTextFillColor: 'transparent',
           fontFamily: 'var(--font-display)',

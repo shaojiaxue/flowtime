@@ -142,7 +142,7 @@ export default function CreateScheduleDialog({ children }: { children?: React.Re
         className="sm:max-w-md border-0"
         style={{
           background: 'linear-gradient(160deg, #1a1a2e 0%, #16213e 100%)',
-          border: '1px solid rgba(255,255,255,0.08)',
+          border: '1px solid #E2E8F0',
           color: 'var(--ft-text)',
         }}
       >
@@ -182,7 +182,7 @@ export default function CreateScheduleDialog({ children }: { children?: React.Re
                   className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all"
                   style={{
                     background: type === t.value
-                      ? 'rgba(79,110,247,0.25)'
+                      ? 'rgba(79,110,247,0.12)'
                       : 'rgba(255,255,255,0.05)',
                     color: type === t.value
                       ? 'var(--ft-primary-light)'
@@ -289,7 +289,7 @@ export default function CreateScheduleDialog({ children }: { children?: React.Re
             <div
               className="text-xs px-3 py-2 rounded-lg"
               style={{
-                background: 'rgba(255,107,138,0.1)',
+                background: 'rgba(244,63,94,0.06)',
                 color: 'var(--ft-accent)',
                 border: '1px solid rgba(255,107,138,0.2)',
               }}

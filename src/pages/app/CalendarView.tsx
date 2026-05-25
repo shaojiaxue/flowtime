@@ -32,7 +32,7 @@ function DayNavigator({ date, onChange }: { date: Date; onChange: (d: Date) => v
         <button onClick={() => onChange(addDays(date, 1))} className="w-8 h-8 rounded-lg flex items-center justify-center text-sm glass">→</button>
       </div>
       {!isToday && (
-        <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.15)', color: 'var(--ft-primary-light)' }}>回到今天</button>
+        <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.08)', color: 'var(--ft-primary-light)' }}>回到今天</button>
       )}
     </div>
   )
@@ -53,7 +53,7 @@ function MonthNavigator({ date, onChange }: { date: Date; onChange: (d: Date) =>
         <button onClick={() => onChange(addMonths(date, 1))} className="w-8 h-8 rounded-lg flex items-center justify-center text-sm glass">→</button>
       </div>
       {!isCurrentMonth && (
-        <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.15)', color: 'var(--ft-primary-light)' }}>回到本月</button>
+        <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.08)', color: 'var(--ft-primary-light)' }}>回到本月</button>
       )}
     </div>
   )
@@ -82,7 +82,7 @@ function WeekStrip({ selectedDate, onSelect, scheduleMap, curve }: {
           const energy = curve[(d.getDay() === 0 ? 6 : d.getDay() - 1) * 3 + 1] ?? 5
           return (
             <button key={key} onClick={() => onSelect(d)} className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-all"
-              style={{ background: isSel ? 'rgba(79,110,247,0.2)' : isToday ? 'rgba(255,255,255,0.04)' : 'transparent', border: isSel ? '1px solid rgba(79,110,247,0.3)' : '1px solid transparent' }}>
+              style={{ background: isSel ? 'rgba(79,110,247,0.1)' : isToday ? '#F1F5F9' : 'transparent', border: isSel ? '1px solid rgba(79,110,247,0.3)' : '1px solid transparent' }}>
               <span className="text-[9px]" style={{ color: isSel ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>{WEEK_DAYS[d.getDay() === 0 ? 6 : d.getDay() - 1]}</span>
               <span className="text-xs font-bold" style={{ color: isSel ? 'var(--ft-primary-light)' : 'var(--ft-text)' }}>{d.getDate()}</span>
               <div className="w-1 h-1 rounded-full" style={{ background: energy >= 8 ? 'var(--ft-primary)' : energy >= 5 ? 'var(--ft-accent3)' : 'var(--ft-accent)', opacity: count > 0 ? 1 : 0.2 }} />
@@ -127,7 +127,7 @@ function MonthGrid({ monthDate, selectedDate, onSelectDate, scheduleMap, totalHo
             <button key={i} onClick={() => inMonth && onSelectDate(d)}
               className="relative flex flex-col items-center rounded-xl transition-all py-1.5 min-h-[52px]"
               style={{
-                background: isSel ? 'rgba(79,110,247,0.25)' : isToday ? 'rgba(79,110,247,0.08)' : 'transparent',
+                background: isSel ? 'rgba(79,110,247,0.12)' : isToday ? 'rgba(79,110,247,0.08)' : 'transparent',
                 border: isSel ? '1px solid rgba(79,110,247,0.4)' : isToday ? '1px solid rgba(79,110,247,0.15)' : '1px solid transparent',
                 opacity: inMonth ? 1 : 0.25,
                 cursor: inMonth ? 'pointer' : 'default',
@@ -139,7 +139,7 @@ function MonthGrid({ monthDate, selectedDate, onSelectDate, scheduleMap, totalHo
               {/* Density bar */}
               {count > 0 && (
                 <div className="w-full px-1 mt-0.5">
-                  <div className="w-full h-[3px] rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                  <div className="w-full h-[3px] rounded-full overflow-hidden" style={{ background: '#F1F5F9' }}>
                     <div className="h-full rounded-full transition-all" style={{
                       width: `${density * 100}%`,
                       background: hours > 6 ? 'var(--ft-accent)' : hours > 3 ? 'var(--ft-accent3)' : 'var(--ft-accent2)',
@@ -234,18 +234,18 @@ function ScheduleItem({ schedule, onEdit }: { schedule: { id: number; title: str
       </div>
       <div className="flex flex-col items-center pt-1">
         <div className="w-2.5 h-2.5 rounded-full" style={{ background: isCompleted ? 'var(--ft-text-ter)' : color }} />
-        <div className="w-px flex-1 min-h-[20px]" style={{ background: 'rgba(255,255,255,0.06)' }} />
+        <div className="w-px flex-1 min-h-[20px]" style={{ background: '#F1F5F9' }} />
       </div>
       <div className="flex-1 pb-3">
         <div className="p-3 rounded-xl transition-all duration-200 hover:translate-x-0.5 relative overflow-hidden"
-          style={{ background: isCompleted ? 'rgba(255,255,255,0.02)' : `${color}15`, borderLeft: `3px solid ${isCompleted ? 'var(--ft-text-ter)' : color}` }}>
+          style={{ background: isCompleted ? '#F8FAFC' : `${color}15`, borderLeft: `3px solid ${isCompleted ? 'var(--ft-text-ter)' : color}` }}>
           {isCompleted && <div className="absolute inset-0 opacity-30" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.02))' }} />}
           <div className="flex items-center justify-between mb-1">
             <span className="text-sm font-semibold" style={isCompleted ? { color: 'var(--ft-text-ter)', textDecoration: 'line-through' } : undefined}>{typeIcons[schedule.type]} {schedule.title}</span>
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={() => onEdit(schedule)} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(79,110,247,0.2)', color: 'var(--ft-primary-light)' }}>编辑</button>
-              {!isCompleted && <button onClick={() => updateMutation.mutate({ id: schedule.id, status: 'completed' })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(54,214,181,0.2)', color: 'var(--ft-accent2)' }}>✓</button>}
-              <button onClick={() => deleteMutation.mutate({ id: schedule.id })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(255,107,138,0.2)', color: 'var(--ft-accent)' }}>✕</button>
+              <button onClick={() => onEdit(schedule)} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(79,110,247,0.1)', color: 'var(--ft-primary-light)' }}>编辑</button>
+              {!isCompleted && <button onClick={() => updateMutation.mutate({ id: schedule.id, status: 'completed' })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(16,185,129,0.1)', color: 'var(--ft-accent2)' }}>✓</button>}
+              <button onClick={() => deleteMutation.mutate({ id: schedule.id })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(244,63,94,0.1)', color: 'var(--ft-accent)' }}>✕</button>
             </div>
           </div>
           {schedule.location && <div className="text-[10px] mb-1" style={{ color: 'var(--ft-text-ter)' }}>📍 {schedule.location}</div>}
@@ -338,11 +338,11 @@ export default function CalendarView() {
       <div className="mb-2">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>能量日历</h1>
-          <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'rgba(255,255,255,0.04)' }}>
+          <div className="flex gap-1 p-1 rounded-xl" style={{ background: '#F1F5F9' }}>
             <button onClick={() => setViewMode('day')} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-              style={{ background: viewMode === 'day' ? 'rgba(79,110,247,0.2)' : 'transparent', color: viewMode === 'day' ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>日</button>
+              style={{ background: viewMode === 'day' ? 'rgba(79,110,247,0.1)' : 'transparent', color: viewMode === 'day' ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>日</button>
             <button onClick={() => setViewMode('month')} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-              style={{ background: viewMode === 'month' ? 'rgba(79,110,247,0.2)' : 'transparent', color: viewMode === 'month' ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>月</button>
+              style={{ background: viewMode === 'month' ? 'rgba(79,110,247,0.1)' : 'transparent', color: viewMode === 'month' ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>月</button>
           </div>
         </div>
         <p className="text-xs mt-1" style={{ color: 'var(--ft-text-sec)' }}>
@@ -357,7 +357,7 @@ export default function CalendarView() {
           <WeekStrip selectedDate={selectedDate} onSelect={setSelectedDate} scheduleMap={scheduleMap} curve={curve} />
 
           {meetingCount >= 2 && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-4" style={{ background: 'rgba(54,214,181,0.08)', border: '1px solid rgba(54,214,181,0.15)' }}>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-4" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(54,214,181,0.15)' }}>
               <span className="text-sm" style={{ animation: 'breathe 3s ease-in-out infinite' }}>◎</span>
               <span className="text-xs" style={{ color: 'var(--ft-accent2)' }}>今日有 {meetingCount} 个会议，已插入 {meetingCount - 1} 段呼吸间隙</span>
             </div>
@@ -367,7 +367,7 @@ export default function CalendarView() {
 
           <div className="glass p-4 mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: 'rgba(79,110,247,0.15)' }}>⚡</div>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style={{ background: 'rgba(79,110,247,0.08)' }}>⚡</div>
               <div className="flex-1">
                 <div className="text-sm font-semibold">能量峰值 {curve.indexOf(Math.max(...curve))}:00 · 低谷 {curve.indexOf(Math.min(...curve))}:00</div>
                 <div className="text-xs" style={{ color: 'var(--ft-text-sec)' }}>

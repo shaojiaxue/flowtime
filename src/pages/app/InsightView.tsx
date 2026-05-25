@@ -85,7 +85,7 @@ export default function InsightView() {
                     height: `${height}%`,
                     background: d.hours > 0
                       ? `linear-gradient(180deg, var(--ft-primary-light), var(--ft-primary))`
-                      : 'rgba(255,255,255,0.04)',
+                      : '#F1F5F9',
                     minHeight: d.hours > 0 ? 4 : 4,
                   }}
                 />
@@ -108,7 +108,7 @@ export default function InsightView() {
                   <span style={{ color: 'var(--ft-text-sec)' }}>{t.type}</span>
                   <span style={{ color: t.color }}>{t.hours.toFixed(1)}h ({Math.round(pct)}%)</span>
                 </div>
-                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#F1F5F9' }}>
                   <div
                     className="h-full rounded-full transition-all duration-700"
                     style={{

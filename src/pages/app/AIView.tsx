@@ -95,7 +95,7 @@ export default function AIView() {
       <div className="mb-4">
         <div className="flex items-center gap-2 mb-1">
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>AI 助手</h1>
-          <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(54,214,181,0.15)', color: 'var(--ft-accent2)' }}>● 在线</span>
+          <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(16,185,129,0.08)', color: 'var(--ft-accent2)' }}>● 在线</span>
         </div>
         <p className="text-xs" style={{ color: 'var(--ft-text-sec)' }}>用自然语言创建日程，AI 自动解析并直接添加</p>
       </div>
@@ -103,7 +103,7 @@ export default function AIView() {
       {/* Quick Prompts */}
       <div className="flex gap-2 flex-wrap mb-4">
         {QUICK_PROMPTS.map((prompt) => (
-          <button key={prompt} onClick={() => handleQuickPrompt(prompt)} className="px-3 py-1.5 rounded-xl text-xs transition-all hover:brightness-125" style={{ background: 'var(--ft-glass)', border: '1px solid var(--ft-glass-border)', color: 'var(--ft-text-sec)' }}>
+          <button key={prompt} onClick={() => handleQuickPrompt(prompt)} className="px-3 py-1.5 rounded-xl text-xs transition-all hover:brightness-125" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', color: 'var(--ft-text-sec)' }}>
             {prompt}
           </button>
         ))}
@@ -128,14 +128,14 @@ export default function AIView() {
               <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs text-white self-start" style={{ background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-accent2))' }}>AI</div>
             )}
             <div className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${msg.role === 'assistant' ? 'rounded-tl-sm' : 'rounded-tr-sm'}`} style={{
-              background: msg.role === 'assistant' ? 'rgba(79,110,247,0.1)' : 'rgba(255,255,255,0.08)',
+              background: msg.role === 'assistant' ? 'rgba(79,110,247,0.1)' : '#F8FAFC',
               border: msg.role === 'assistant' ? '1px solid rgba(79,110,247,0.15)' : '1px solid rgba(255,255,255,0.08)',
             }}>
               {/* AI created a schedule — show confirmation card */}
               {msg.role === 'assistant' && msg.parsedContent?.action === 'created' && msg.parsedContent.schedule ? (
                 <div>
                   <div>{msg.parsedContent.text}</div>
-                  <div className="mt-3 p-3 rounded-xl space-y-2" style={{ background: 'rgba(54,214,181,0.08)', border: '1px solid rgba(54,214,181,0.2)' }}>
+                  <div className="mt-3 p-3 rounded-xl space-y-2" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(54,214,181,0.2)' }}>
                     <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--ft-accent2)' }}>
                       <span>✅</span>
                       <span>已添加到日程</span>

@@ -31,7 +31,7 @@ function DayNavigator({ date, onChange }: { date: Date; onChange: (d: Date) => v
         </div>
         <button onClick={() => onChange(addDays(date, 1))} className="w-8 h-8 rounded-lg flex items-center justify-center text-sm glass">→</button>
       </div>
-      {!isToday && <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.15)', color: 'var(--ft-primary-light)' }}>回到今天</button>}
+      {!isToday && <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.08)', color: 'var(--ft-primary-light)' }}>回到今天</button>}
     </div>
   )
 }
@@ -50,7 +50,7 @@ function MonthNavigator({ date, onChange }: { date: Date; onChange: (d: Date) =>
         </div>
         <button onClick={() => onChange(addMonths(date, 1))} className="w-8 h-8 rounded-lg flex items-center justify-center text-sm glass">→</button>
       </div>
-      {!isCurrentMonth && <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.15)', color: 'var(--ft-primary-light)' }}>回到本月</button>}
+      {!isCurrentMonth && <button onClick={() => onChange(today)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'rgba(79,110,247,0.08)', color: 'var(--ft-primary-light)' }}>回到本月</button>}
     </div>
   )
 }
@@ -78,10 +78,10 @@ function WeekStrip({ selectedDate, onSelect, weekSchedules }: {
           return (
             <button key={d.toISOString()} onClick={() => onSelect(d)}
               className="flex-1 flex flex-col items-center gap-1 py-2 rounded-xl transition-all"
-              style={{ background: isSel ? 'rgba(79,110,247,0.2)' : 'transparent', border: isSel ? '1px solid rgba(79,110,247,0.3)' : '1px solid transparent' }}>
+              style={{ background: isSel ? 'rgba(79,110,247,0.1)' : 'transparent', border: isSel ? '1px solid rgba(79,110,247,0.3)' : '1px solid transparent' }}>
               <span className="text-[9px]" style={{ color: isSel ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>{WEEK_DAYS[d.getDay() === 0 ? 6 : d.getDay() - 1]}</span>
               <span className="text-xs font-bold" style={{ color: isSel ? 'var(--ft-primary-light)' : 'var(--ft-text)' }}>{d.getDate()}</span>
-              <div className="w-full px-1"><div className="w-full h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+              <div className="w-full px-1"><div className="w-full h-1 rounded-full overflow-hidden" style={{ background: '#F1F5F9' }}>
                 <div className="h-full rounded-full" style={{ width: `${density * 100}%`, background: density > 0.6 ? 'var(--ft-accent)' : density > 0.3 ? 'var(--ft-accent3)' : 'var(--ft-accent2)' }} />
               </div></div>
               {count > 0 && <span className="text-[8px] font-bold" style={{ color: 'var(--ft-text-ter)' }}>{count}</span>}
@@ -273,9 +273,9 @@ function MonthHeatmap({ monthDate, schedules }: { monthDate: Date; schedules: Ar
       </div>
       {/* Legend */}
       <div className="flex items-center justify-center gap-3 mt-3">
-        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(79,110,247,0.2)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>轻松</span></div>
-        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(167,139,250,0.25)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>中等</span></div>
-        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(255,107,138,0.3)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>忙碌</span></div>
+        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(79,110,247,0.1)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>轻松</span></div>
+        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(139,92,246,0.12)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>中等</span></div>
+        <div className="flex items-center gap-1"><div className="w-3 h-3 rounded" style={{ background: 'rgba(244,63,94,0.15)' }} /><span className="text-[9px]" style={{ color: 'var(--ft-text-ter)' }}>忙碌</span></div>
       </div>
     </div>
   )
@@ -321,10 +321,10 @@ export default function LandscapeView() {
       <div className="mb-2">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>时间景观</h1>
-          <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'rgba(255,255,255,0.04)' }}>
+          <div className="flex gap-1 p-1 rounded-xl" style={{ background: '#F1F5F9' }}>
             {(['day', 'week', 'month'] as const).map(m => (
               <button key={m} onClick={() => setViewMode(m)} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-                style={{ background: viewMode === m ? 'rgba(79,110,247,0.2)' : 'transparent', color: viewMode === m ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>
+                style={{ background: viewMode === m ? 'rgba(79,110,247,0.1)' : 'transparent', color: viewMode === m ? 'var(--ft-primary-light)' : 'var(--ft-text-ter)' }}>
                 {m === 'day' ? '日' : m === 'week' ? '周' : '月'}
               </button>
             ))}
@@ -392,7 +392,7 @@ export default function LandscapeView() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(79,110,247,0.2)', color: 'var(--ft-primary-light)' }}>编辑</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(79,110,247,0.1)', color: 'var(--ft-primary-light)' }}>编辑</span>
                   <span className="text-[10px] px-2 py-0.5 rounded-md" style={{ background: `${typeColors[s.type]}0.2)`, color: typeColors[s.type] + '1)' }}>
                     {Math.round((end.getTime() - start.getTime()) / 60000)}m
                   </span>

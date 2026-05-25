@@ -74,7 +74,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen" style={{ background: 'var(--ft-bg)', color: 'var(--ft-text)' }}>
       {/* Header */}
-      <header className="border-b px-6 py-4 flex items-center justify-between" style={{ borderColor: 'var(--ft-glass-border)', background: 'rgba(255,255,255,0.02)' }}>
+      <header className="border-b px-6 py-4 flex items-center justify-between" style={{ borderColor: 'var(--ft-glass-border)', background: '#F8FAFC' }}>
         <div className="flex items-center gap-3">
           <span className="text-2xl">📊</span>
           <div>
@@ -86,7 +86,7 @@ export default function AdminDashboard() {
           <button onClick={() => navigate('/app/calendar')} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--ft-glass)', color: 'var(--ft-text-sec)', border: '1px solid var(--ft-glass-border)' }}>
             返回应用
           </button>
-          <button onClick={logout} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'rgba(255,107,138,0.15)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
+          <button onClick={logout} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'rgba(244,63,94,0.08)', color: 'var(--ft-accent)', border: '1px solid rgba(255,107,138,0.2)' }}>
             退出
           </button>
         </div>
@@ -103,7 +103,7 @@ export default function AdminDashboard() {
             <button key={t.key} onClick={() => setActiveTab(t.key)}
               className="px-4 py-2 rounded-xl text-sm font-medium transition-all"
               style={{
-                background: activeTab === t.key ? 'rgba(79,110,247,0.2)' : 'transparent',
+                background: activeTab === t.key ? 'rgba(79,110,247,0.1)' : 'transparent',
                 color: activeTab === t.key ? 'var(--ft-primary-light)' : 'var(--ft-text-sec)',
                 border: activeTab === t.key ? '1px solid rgba(79,110,247,0.3)' : '1px solid transparent',
               }}>
@@ -146,10 +146,10 @@ export default function AdminDashboard() {
                 <ResponsiveContainer width="100%" height={260}>
                   <LineChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
                     <Tooltip
-                      contentStyle={{ background: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                      contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }}
                       itemStyle={{ fontSize: 12 }}
                     />
                     <Line type="monotone" dataKey="PV" stroke="#4F6EF7" strokeWidth={2} dot={{ r: 3, fill: '#4F6EF7' }} />
@@ -174,7 +174,7 @@ export default function AdminDashboard() {
                           <Cell key={i} fill={COLORS[i % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="flex flex-wrap gap-3 md:flex-col md:min-w-[160px]">
@@ -201,9 +201,9 @@ export default function AdminDashboard() {
                   <ResponsiveContainer width="100%" height={200}>
                     <BarChart data={featureData} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} />
-                      <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: '#9CA3AF' }} width={100} axisLine={{ stroke: 'rgba(255,255,255,0.08)' }} />
-                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }} />
+                      <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={{ stroke: '#F8FAFC' }} />
+                      <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: '#9CA3AF' }} width={100} axisLine={{ stroke: '#F8FAFC' }} />
+                      <Tooltip contentStyle={{ background: '#1a1a2e', border: '1px solid #E2E8F0', borderRadius: 8, fontSize: 12 }} />
                       <Bar dataKey="value" fill="#4F6EF7" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -262,7 +262,7 @@ export default function AdminDashboard() {
                       <td className="py-2.5 px-2">
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-medium"
                           style={{
-                            background: u.role === 'admin' ? 'rgba(255,179,71,0.15)' : 'rgba(79,110,247,0.1)',
+                            background: u.role === 'admin' ? 'rgba(245,158,11,0.08)' : 'rgba(79,110,247,0.1)',
                             color: u.role === 'admin' ? '#FFB347' : 'var(--ft-primary-light)',
                           }}>
                           {u.role === 'admin' ? '管理员' : '用户'}
@@ -299,7 +299,7 @@ export default function AdminDashboard() {
                             <span style={{ color: 'var(--ft-accent2)' }}>{p.visitors} UV</span>
                           </div>
                         </div>
-                        <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                        <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: '#F1F5F9' }}>
                           <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: COLORS[i % COLORS.length] }} />
                         </div>
                       </div>

@@ -48,14 +48,14 @@ export default function AppLayout() {
     <div className="flex h-screen" style={{ background: 'var(--ft-bg)', color: 'var(--ft-text)' }}>
       {/* Desktop Sidebar */}
       <aside className="desktop-nav hidden md:flex flex-col w-60 p-4" style={{
-        background: 'rgba(255,255,255,0.02)',
+        background: '#F8FAFC',
         borderRight: '1px solid var(--ft-glass-border)',
       }}>
         {/* Logo */}
         <div className="flex items-center gap-2 px-3 py-4 mb-2">
           <span className="text-xl">🌊</span>
           <span className="text-lg font-bold" style={{
-            background: 'linear-gradient(135deg, var(--ft-primary-light), var(--ft-accent))',
+            background: 'linear-gradient(135deg, var(--ft-primary), var(--ft-primary-dark))',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             fontFamily: 'var(--font-display)',
@@ -83,7 +83,7 @@ export default function AppLayout() {
               onClick={() => navigate(item.path)}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
               style={{
-                background: location.pathname === item.path ? 'rgba(79,110,247,0.15)' : 'transparent',
+                background: location.pathname === item.path ? 'rgba(79,110,247,0.08)' : 'transparent',
                 color: location.pathname === item.path ? 'var(--ft-primary-light)' : 'var(--ft-text-sec)',
               }}
             >
@@ -94,7 +94,7 @@ export default function AppLayout() {
         </nav>
 
         {/* User info */}
-        <div className="flex items-center gap-3 px-3 py-3 rounded-xl" style={{ background: 'var(--ft-glass)' }}>
+        <div className="flex items-center gap-3 px-3 py-3 rounded-xl" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
           {user.avatar ? (
             <img src={user.avatar} alt="" className="w-8 h-8 rounded-full" />
           ) : (
