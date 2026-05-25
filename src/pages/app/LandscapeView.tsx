@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { trpc } from '@/providers/trpc'
+import EditScheduleDialog from '@/components/EditScheduleDialog'
 import { format, startOfDay, endOfDay, startOfWeek, startOfMonth, endOfMonth, addDays, addMonths, isSameDay, isSameMonth, getMonthGrid } from '@/lib/date-utils'
 
 const typeColors: Record<string, string> = {
@@ -223,6 +224,8 @@ export default function LandscapeView() {
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [monthCursor, setMonthCursor] = useState(new Date())
   const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('day')
+  const [editSchedule, setEditSchedule] = useState<Parameters<typeof EditScheduleDialog>[0]['schedule']>(null)
+  const [editOpen, setEditOpen] = useState(false)
 
   const { data: daySchedules } = trpc.schedule.list.useQuery({
     start: startOfDay(selectedDate).toISOString(),
@@ -317,7 +320,8 @@ export default function LandscapeView() {
             const start = new Date(s.startTime)
             const end = new Date(s.endTime)
             return (
-              <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: `${typeColors[s.type]}0.1)` }}>
+              <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl group cursor-pointer" style={{ background: `${typeColors[s.type]}0.1)` }}
+                onClick={() => { setEditSchedule(s); setEditOpen(true) }}>
                 <div className="w-1 h-8 rounded-full" style={{ background: color }} />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium truncate">{typeShort[s.type]} {s.title}</div>
@@ -326,8 +330,11 @@ export default function LandscapeView() {
                     {format(start, 'HH:mm')} - {format(end, 'HH:mm')}
                   </div>
                 </div>
-                <div className="text-[10px] px-2 py-0.5 rounded-md" style={{ background: `${typeColors[s.type]}0.2)`, color: typeColors[s.type] + '1)' }}>
-                  {Math.round((end.getTime() - start.getTime()) / 60000)}m
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'rgba(79,110,247,0.2)', color: 'var(--ft-primary-light)' }}>编辑</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-md" style={{ background: `${typeColors[s.type]}0.2)`, color: typeColors[s.type] + '1)' }}>
+                    {Math.round((end.getTime() - start.getTime()) / 60000)}m
+                  </span>
                 </div>
               </div>
             )
@@ -363,6 +370,9 @@ export default function LandscapeView() {
           </div>
         </div>
       )}
+
+      {/* Edit Schedule Dialog */}
+      <EditScheduleDialog schedule={editSchedule} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   )
 }

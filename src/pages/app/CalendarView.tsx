@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import { trpc } from '@/providers/trpc'
+import EditScheduleDialog from '@/components/EditScheduleDialog'
 import { format, startOfDay, endOfDay, startOfWeek, startOfMonth, endOfMonth, addDays, addMonths, isSameDay, isSameMonth, getMonthGrid } from '@/lib/date-utils'
 
 const typeColors: Record<string, string> = {
@@ -197,7 +198,7 @@ function DayEnergyBar({ curve, date }: { curve: number[]; date: Date }) {
 }
 
 /* ─── Schedule Item ─── */
-function ScheduleItem({ schedule }: { schedule: { id: number; title: string; startTime: Date; endTime: Date; type: string; hasBreathGap: boolean; location: string | null; energyLevel: number; status: string } }) {
+function ScheduleItem({ schedule, onEdit }: { schedule: { id: number; title: string; startTime: Date; endTime: Date; type: string; hasBreathGap: boolean; location: string | null; energyLevel: number; status: string }; onEdit: (s: typeof schedule) => void }) {
   const color = typeColors[schedule.type] || '#6B7280'
   const utils = trpc.useUtils()
   const deleteMutation = trpc.schedule.delete.useMutation({ onSuccess: () => utils.schedule.list.invalidate() })
@@ -224,6 +225,7 @@ function ScheduleItem({ schedule }: { schedule: { id: number; title: string; sta
           <div className="flex items-center justify-between mb-1">
             <span className="text-sm font-semibold" style={isCompleted ? { color: 'var(--ft-text-ter)', textDecoration: 'line-through' } : undefined}>{typeIcons[schedule.type]} {schedule.title}</span>
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button onClick={() => onEdit(schedule)} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(79,110,247,0.2)', color: 'var(--ft-primary-light)' }}>编辑</button>
               {!isCompleted && <button onClick={() => updateMutation.mutate({ id: schedule.id, status: 'completed' })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(54,214,181,0.2)', color: 'var(--ft-accent2)' }}>✓</button>}
               <button onClick={() => deleteMutation.mutate({ id: schedule.id })} className="text-xs px-2 py-0.5 rounded-md" style={{ background: 'rgba(255,107,138,0.2)', color: 'var(--ft-accent)' }}>✕</button>
             </div>
@@ -252,6 +254,8 @@ export default function CalendarView() {
   const [viewMode, setViewMode] = useState<'day' | 'month'>('day')
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [monthCursor, setMonthCursor] = useState(new Date()) // for month view
+  const [editSchedule, setEditSchedule] = useState<Parameters<typeof EditScheduleDialog>[0]['schedule']>(null)
+  const [editOpen, setEditOpen] = useState(false)
 
   // Energy profile
   const { data: profile } = trpc.energy.get.useQuery()
@@ -366,7 +370,7 @@ export default function CalendarView() {
             {isLoading ? (
               <div className="text-center py-8"><div className="text-sm" style={{ color: 'var(--ft-text-ter)' }}>加载中...</div></div>
             ) : daySchedules && daySchedules.length > 0 ? (
-              <div>{daySchedules.map(s => <ScheduleItem key={s.id} schedule={s} />)}</div>
+              <div>{daySchedules.map(s => <ScheduleItem key={s.id} schedule={s} onEdit={(sched) => { setEditSchedule(sched); setEditOpen(true) }} />)}</div>
             ) : (
               <div className="text-center py-12 glass">
                 <div className="text-2xl mb-2">🌊</div>
@@ -420,6 +424,13 @@ export default function CalendarView() {
           </div>
         </>
       )}
+
+      {/* Edit Schedule Dialog */}
+      <EditScheduleDialog
+        schedule={editSchedule}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
     </div>
   )
 }
