@@ -236,7 +236,9 @@ export default function LandscapeView() {
   })
 
   const { data: profile } = trpc.energy.get.useQuery()
-  const curve = (profile?.energyCurve as number[] | null) ?? Array(24).fill(5)
+  const curve = profile?.energyCurve
+    ? (profile.energyCurve as string).split(",").map(Number)
+    : Array(24).fill(5)
 
   // Month data for heatmap
   const monthStart = startOfMonth(viewMode === 'month' ? monthCursor : selectedDate)

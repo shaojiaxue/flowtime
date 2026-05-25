@@ -255,7 +255,9 @@ export default function CalendarView() {
 
   // Energy profile
   const { data: profile } = trpc.energy.get.useQuery()
-  const curve = (profile?.energyCurve as number[] | null) ?? [3, 3, 3, 4, 5, 6, 7, 8, 9, 9, 8, 7, 6, 6, 7, 8, 7, 6, 5, 4, 4, 3, 3, 3]
+  const curve = profile?.energyCurve
+    ? (profile.energyCurve as string).split(",").map(Number)
+    : [3, 3, 3, 4, 5, 6, 7, 8, 9, 9, 8, 7, 6, 6, 7, 8, 7, 6, 5, 4, 4, 3, 3, 3]
 
   // Fetch selected week for strip
   const weekStart = startOfWeek(selectedDate)

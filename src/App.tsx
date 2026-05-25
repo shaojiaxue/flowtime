@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import Register from './pages/Register'
 import NotFound from './pages/NotFound'
 import AppLayout from './pages/app/AppLayout'
 import CalendarView from './pages/app/CalendarView'
@@ -14,6 +15,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route path="/app" element={<AppLayout />}>
         <Route index element={<Navigate to="calendar" replace />} />
         <Route path="calendar" element={<CalendarView />} />

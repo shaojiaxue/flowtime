@@ -4,7 +4,12 @@ import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 import { energyProfiles } from "@db/schema";
 
-const DEFAULT_CURVE = [3, 3, 3, 4, 5, 6, 7, 8, 9, 9, 8, 7, 6, 6, 7, 8, 7, 6, 5, 4, 4, 3, 3, 3];
+const DEFAULT_CURVE_STR = "5,5,5,5,5,5,6,7,8,9,9,8,7,6,6,7,8,7,6,5,4,4,3,3";
+
+function parseCurve(curve: string | null): number[] {
+  if (!curve) return DEFAULT_CURVE_STR.split("").map(Number);
+  return curve.split(",").map(Number);
+}
 
 export const energyRouter = createRouter({
   // ─── Get or create energy profile ─────────────────────────────
@@ -19,7 +24,7 @@ export const energyRouter = createRouter({
       const [result] = await db.insert(energyProfiles).values({
         userId: ctx.user.id,
         chronotype: "neutral",
-        energyCurve: DEFAULT_CURVE,
+        energyCurve: DEFAULT_CURVE_STR,
         autoDetected: false,
       });
       [profile] = await db
@@ -45,7 +50,7 @@ export const energyRouter = createRouter({
         .update(energyProfiles)
         .set({
           ...(input.chronotype && { chronotype: input.chronotype }),
-          ...(input.energyCurve && { energyCurve: input.energyCurve }),
+          ...(input.energyCurve && { energyCurve: input.energyCurve.join(",") }),
           updatedAt: new Date(),
         })
         .where(eq(energyProfiles.userId, ctx.user.id));
@@ -62,7 +67,7 @@ export const energyRouter = createRouter({
         .from(energyProfiles)
         .where(eq(energyProfiles.userId, ctx.user.id));
 
-      const curve = profile?.energyCurve ?? DEFAULT_CURVE;
+      const curve = parseCurve(profile?.energyCurve ?? null);
       return {
         date: input.date,
         chronotype: profile?.chronotype ?? "neutral",

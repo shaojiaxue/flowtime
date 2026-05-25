@@ -5,31 +5,40 @@ import {
   varchar,
   text,
   timestamp,
-  int,
-  json,
   boolean,
   bigint,
 } from "drizzle-orm/mysql-core";
 
-// ─── Users (managed by auth system) ────────────────────────────────
+// ─── Users (email + password auth) ────────────────────────────────
 
 export const users = mysqlTable("users", {
   id: serial("id").primaryKey(),
-  unionId: varchar("unionId", { length: 255 }).notNull().unique(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
   name: varchar("name", { length: 255 }),
-  email: varchar("email", { length: 320 }),
   avatar: text("avatar"),
+  emailVerified: boolean("emailVerified").default(false).notNull(),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt")
     .defaultNow()
     .notNull()
     .$onUpdate(() => new Date()),
-  lastSignInAt: timestamp("lastSignInAt").defaultNow().notNull(),
 });
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+// ─── Password Reset Tokens ────────────────────────────────────────
+
+export const passwordResets = mysqlTable("passwordResets", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true }).notNull(),
+  token: varchar("token", { length: 255 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  used: boolean("used").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
 
 // ─── Schedules ─────────────────────────────────────────────────────
 
@@ -43,7 +52,7 @@ export const schedules = mysqlTable("schedules", {
   type: mysqlEnum("type", ["deepWork", "meeting", "recovery", "social", "exercise", "other"])
     .default("other")
     .notNull(),
-  energyLevel: int("energyLevel").default(5).notNull(), // 1-10
+  energyLevel: bigint("energyLevel", { mode: "number" }).default(5).notNull(),
   hasBreathGap: boolean("hasBreathGap").default(false).notNull(),
   location: varchar("location", { length: 255 }),
   participants: varchar("participants", { length: 500 }),
@@ -68,7 +77,7 @@ export const energyProfiles = mysqlTable("energyProfiles", {
   chronotype: mysqlEnum("chronotype", ["morning", "evening", "neutral"])
     .default("neutral")
     .notNull(),
-  energyCurve: json("energyCurve").$type<number[]>().notNull(),
+  energyCurve: varchar("energyCurve", { length: 255 }).default("5,5,5,5,5,5,6,7,8,9,9,8,7,6,6,7,8,7,6,5,4,4,3,3").notNull(),
   autoDetected: boolean("autoDetected").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt")
