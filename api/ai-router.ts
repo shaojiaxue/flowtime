@@ -133,8 +133,25 @@ function parseLLMResponse(content: string) {
   return null;
 }
 
+/* ─── Normalize "周1" → "周一" etc. ─── */
+function normalizeWeekdays(text: string): string {
+  const map: Record<string, string> = {
+    "周1": "周一", "周2": "周二", "周3": "周三", "周4": "周四",
+    "周5": "周五", "周6": "周六", "周7": "周日",
+    "星期1": "星期一", "星期2": "星期二", "星期3": "星期三",
+    "星期4": "星期四", "星期5": "星期五", "星期6": "星期六", "星期7": "星期日",
+  };
+  const entries = Object.entries(map).sort((a, b) => b[0].length - a[0].length);
+  for (const [from, to] of entries) {
+    text = text.replace(new RegExp(from, "g"), to);
+  }
+  return text;
+}
+
 /* ─── Local Parser (fallback) ─── */
 function parseLocal(input: string): ParsedSchedule {
+  // Step 0: Normalize "周1" → "周一"
+  input = normalizeWeekdays(input);
   const lower = input.toLowerCase();
   const beijing = new Date(Date.now() + 8 * 60 * 60 * 1000);
   let target = new Date(beijing); target.setHours(0, 0, 0, 0);
@@ -206,9 +223,12 @@ function parseLocal(input: string): ParsedSchedule {
   else if (/休息|放松|冥想|深呼吸|午睡/.test(lower)) type = "recovery";
   else if (/咖啡|约饭|聚餐|聊天|社交/.test(lower)) type = "social";
 
-  // ── Title (clean all time words) ──
+  // ── Title: clean time words + action words ──
   let title = input.replace(/^(帮我|请|给我|需要|想)?\s*(安排|创建|添加|约|定|找)?\s*/, "").trim();
-  title = title.replace(/(今天|明天|后天|本周[一二三四五六日天]|下周[一二三四五六日天]|星期[一二三四五六日天]|上午|下午|晚上|中午|早上|早晨|傍晚|\d+点\d*分?|\d+:\d+|半?小时|\d+分钟|到\s*\d+点|本周日|下周日|这周六|下周六)/g, "");
+  // Remove date/time expressions
+  title = title.replace(/(今天|明天|后天|本周[一二三四五六日天]|下周[一二三四五六日天]|星期[一二三四五六日天]|上午|下午|晚上|中午|早上|早晨|傍晚|\d+点\d*分?|\d+:\d+|半?小时|\d+分钟|到\s*\d+点)/g, "");
+  // Remove action suffixes like "，添加下周1的日程"
+  title = title.replace(/[，,]\s*(添加|安排|创建).*?日程.*$/, "");
   title = title.replace(/[,，\s]+$/, "").trim();
   if (!title) title = { deepWork: "深度工作", meeting: "会议", recovery: "休息", social: "社交", exercise: "运动", other: "日程" }[type]!;
 
